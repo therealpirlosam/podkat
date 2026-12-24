@@ -1,0 +1,224 @@
+import { useEffect, useMemo, useState } from 'react'
+
+export type Position =
+  | 'Вратарь'
+  | 'Центральный защитник'
+  | 'Левый защитник'
+  | 'Правый защитник'
+  | 'Опорный полузащитник'
+  | 'Центральный полузащитник'
+  | 'Атакующий полузащитник'
+  | 'Левый вингер'
+  | 'Правый вингер'
+  | 'Центральный нападающий'
+
+export type AvatarOptions = {
+  hair: string
+  hairColor: string
+  skin: string
+  face: string
+  facialHair: string
+  body: string
+}
+
+export type PlayerDraft = {
+  firstName: string
+  lastName: string
+  nationality: string
+  city: string
+  position: Position
+  foot: 'Правая' | 'Левая'
+  club: string
+  origin: string
+  traits: [string, string, string]
+  avatar: AvatarOptions
+  skills: Record<string, number>
+}
+
+const DRAFT_KEY = 'podkat-career-creator-draft-v2'
+
+export const FIELD_SKILLS: [string, string][] = [
+  ['speed','Скорость'],['acceleration','Ускорение'],['shooting','Удар'],['shotPower','Сила удара'],
+  ['finishing','Завершение атак'],['dribbling','Дриблинг'],['shortPassing','Короткий пас'],
+  ['longPassing','Длинный пас'],['crossing','Навесы'],['tackling','Отбор мяча'],
+  ['interceptions','Перехваты'],['positioning','Позиционная игра'],['marking','Опека'],
+  ['heading','Игра головой'],['stamina','Выносливость'],['strength','Сила'],
+  ['agility','Ловкость'],['balance','Баланс'],['jumping','Прыжки'],['weakFoot','Слабая нога']
+]
+export const GOALKEEPER_SKILLS: [string, string][] = [
+  ['reflexes','Реакция'],['gkJumping','Прыжки'],['linePlay','Игра на линии'],
+  ['comingOut','Выходы на мячи'],['oneOnOne','Игра один на один'],['handling','Ловля мяча'],
+  ['parrying','Отбивание мяча'],['gkFootwork','Игра ногами'],['gkPositioning','Выбор позиции'],
+  ['throwing','Пас рукой']
+]
+
+const countries = [
+  'Россия','Беларусь','Украина','Казахстан','Узбекистан','Азербайджан','Грузия','Армения',
+  'Молдова','Литва','Латвия','Эстония','Кыргызстан','Таджикистан','Туркменистан'
+]
+const cities: Record<string,string[]> = {
+  'Россия':['Москва','Санкт-Петербург','Калуга','Казань','Екатеринбург','Новосибирск','Краснодар','Ростов-на-Дону','Самара','Нижний Новгород','Воронеж','Пермь','Уфа','Тула','Ярославль','Тверь','Рязань','Сочи','Волгоград','Омск'],
+  'Беларусь':['Минск','Брест','Гомель','Гродно','Витебск','Могилёв','Барановичи','Бобруйск'],
+  'Украина':['Киев','Львов','Одесса','Харьков','Днепр','Запорожье','Винница','Полтава'],
+  'Казахстан':['Астана','Алматы','Шымкент','Караганда','Актобе','Тараз','Павлодар','Усть-Каменогорск'],
+  'Узбекистан':['Ташкент','Самарканд','Бухара','Наманган','Андижан','Фергана','Нукус','Карши'],
+  'Азербайджан':['Баку','Гянджа','Сумгаит','Мингечевир','Ленкорань','Шеки'],
+  'Грузия':['Тбилиси','Батуми','Кутаиси','Рустави','Гори','Зугдиди'],
+  'Армения':['Ереван','Гюмри','Ванадзор','Вагаршапат','Капан'],
+  'Молдова':['Кишинёв','Бельцы','Комрат','Кагул','Оргеев','Унгены'],
+  'Литва':['Вильнюс','Каунас','Клайпеда','Шяуляй','Паневежис','Алитус'],
+  'Латвия':['Рига','Даугавпилс','Лиепая','Елгава','Юрмала','Вентспилс'],
+  'Эстония':['Таллин','Тарту','Нарва','Пярну','Кохтла-Ярве','Вильянди'],
+  'Кыргызстан':['Бишкек','Ош','Джалал-Абад','Каракол','Токмок','Нарын'],
+  'Таджикистан':['Душанбе','Худжанд','Бохтар','Куляб','Истаравшан','Турсунзаде'],
+  'Туркменистан':['Ашхабад','Туркменабат','Дашогуз','Мары','Балканабат','Теджен']
+}
+const names: Record<string,{first:string[],last:string[]}> = {
+  'Россия':{first:['Александр','Максим','Артём','Иван','Даниил','Матвей','Егор','Михаил'],last:['Соколов','Волков','Кузнецов','Попов','Лебедев','Морозов','Новиков','Фёдоров']},
+  'Беларусь':{first:['Артём','Дмитрий','Никита','Илья','Максим','Егор'],last:['Ковалёв','Козлов','Новик','Мороз','Савицкий','Павлов']},
+  'Украина':{first:['Андрей','Максим','Дмитрий','Богдан','Назар','Артём'],last:['Шевченко','Коваленко','Бондаренко','Ткаченко','Мельник','Бойко']},
+  'Казахстан':{first:['Алихан','Нурасыл','Данияр','Арман','Ержан','Тимур'],last:['Садыков','Оспанов','Нурланов','Касымов','Ахметов','Ибраев']},
+  'Узбекистан':{first:['Азиз','Бекзод','Жасур','Сардор','Шерзод','Дилшод'],last:['Каримов','Рахимов','Юсупов','Турсунов','Абдуллаев','Ибрагимов']},
+  'Азербайджан':{first:['Эльвин','Рашад','Турал','Кямран','Орхан','Нихад'],last:['Мамедов','Алиев','Гасанов','Гулиев','Гурбанов','Исмаилов']},
+  'Грузия':{first:['Георгий','Лука','Ника','Сандро','Давид','Ираклий'],last:['Беридзе','Кварацхелия','Мамардашвили','Ломидзе','Гоголадзе','Двали']},
+  'Армения':{first:['Арман','Тигран','Арам','Давид','Гор','Эрик'],last:['Саргсян','Арутюнян','Григорян','Петросян','Мкртчян','Аванесян']},
+  'Молдова':{first:['Андрей','Влад','Дан','Ион','Михай','Алекс'],last:['Попеску','Русу','Чеботарь','Морару','Кожокару','Драган']},
+  'Литва':{first:['Матас','Лукас','Домантас','Довидас','Паулюс','Йонас'],last:['Казлаускас','Янкаускас','Петраускас','Станкявичюс','Вайткус','Жукаускас']},
+  'Латвия':{first:['Янис','Маркус','Рихардс','Эмилс','Артурс','Кришс'],last:['Берзиньш','Калныньш','Озолс','Лиепиньш','Яунземс','Балодис']},
+  'Эстония':{first:['Мартин','Робин','Сандер','Кевин','Рasmus','Карл'],last:['Тамм','Саар','Сепп','Каск','Лепик','Мяги']},
+  'Кыргызстан':{first:['Бекзат','Нурбек','Эрлан','Адилет','Азамат','Тилек'],last:['Осмонов','Сыдыков','Токтосунов','Иманалиев','Жумабеков','Абдылдаев']},
+  'Таджикистан':{first:['Фаррух','Далер','Шахром','Комрон','Рустам','Сомон'],last:['Рахмонов','Шарипов','Назаров','Саидов','Холматов','Каримзода']},
+  'Туркменистан':{first:['Мердан','Арслан','Бегенч','Довлет','Сердар','Ахмет'],last:['Атаев','Бердыев','Мередов','Аннадурдыев','Сапаров','Оразов']}
+}
+const positions: Position[] = ['Вратарь','Центральный защитник','Левый защитник','Правый защитник','Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник','Левый вингер','Правый вингер','Центральный нападающий']
+const clubs = ['Зенит','Краснодар','Спартак','Динамо','Локомотив','ЦСКА','Ростов','Рубин','Крылья Советов','Акрон']
+const origins = [
+  {name:'Сын футбольной звезды',desc:'Футбол с детства, сильная школа и давление известной фамилии.'},
+  {name:'Парень из деревни',desc:'Закалённый характер, выносливость и путь через труд.'},
+  {name:'Уличный талант',desc:'Фантазия, дриблинг и импровизация, но меньше тактической школы.'},
+  {name:'Воспитанник академии',desc:'Системная подготовка, пас и понимание игры.'},
+  {name:'Спортивная семья',desc:'Дисциплина, режим и физическая подготовка.'},
+  {name:'Поздно обнаруженный талант',desc:'Необычные способности, которые ещё предстоит раскрыть.'}
+]
+const traitGroups = [
+  {title:'Игровая натура',items:[['Командный диспетчер','Видит поле и чаще ищет обостряющую передачу.'],['Индивидуалист','Чаще идёт в обводку и берёт игру на себя.'],['Хладнокровный завершитель','Лучше сохраняет спокойствие в голевых моментах.'],['Авантюрист','Не боится рискованных решений.']]},
+  {title:'Отношение к команде',items:[['Лидер','Берёт ответственность и поддерживает партнёров.'],['Командный игрок','Лучше взаимодействует с партнёрами.'],['Душа раздевалки','Помогает атмосфере и сплочённости.'],['Одиночка','Сильнее концентрируется на личной цели.']]},
+  {title:'Характер и психология',items:[['Хладнокровный','Сохраняет спокойствие под давлением.'],['Вспыльчивый','Эмоционален, может завести команду.'],['Самоуверенный','Не боится сложных решений.'],['Несгибаемый','Быстрее приходит в себя после неудач.']]}
+] as const
+const defaultAvatar: AvatarOptions = {hair:'Короткая',hairColor:'Тёмный',skin:'Средний',face:'Обычное',facialHair:'Без бороды',body:'Атлетичное'}
+const avatarOptions = {
+  hair:['Короткая','Ёжик','Кудри','Средняя','Бритая'],
+  hairColor:['Тёмный','Русый','Светлый','Рыжий'],
+  skin:['Светлый','Средний','Смуглый','Тёмный'],
+  face:['Обычное','Узкое','Широкое','Выразительные скулы'],
+  facialHair:['Без бороды','Лёгкая щетина','Короткая борода','Усы'],
+  body:['Стройное','Атлетичное','Мощное']
+}
+const kitColors: Record<string,[string,string]> = {
+  'Зенит':['#54a9df','#f2f5f8'],'Краснодар':['#151515','#e7e0ce'],'Спартак':['#c92b35','#f4f0e9'],
+  'Динамо':['#1786d0','#f4f4f4'],'Локомотив':['#168b50','#e9eee8'],'ЦСКА':['#c72f3c','#234d91'],
+  'Ростов':['#2878b9','#e8d8a8'],'Рубин':['#8e1e35','#e9e2d5'],'Крылья Советов':['#2b8a52','#f1f1e8'],
+  'Акрон':['#c22d34','#ece7dc']
+}
+
+function blankDraft(): PlayerDraft {
+  return {firstName:'',lastName:'',nationality:'',city:'',position:positions[0],foot:'Правая',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{}}
+}
+function rand<T>(items: readonly T[]): T { return items[Math.floor(Math.random()*items.length)] }
+function createSkills(d: PlayerDraft): Record<string,number> {
+  const values: Record<string,number> = {}
+  FIELD_SKILLS.forEach(([key])=>values[key]=35+Math.floor(Math.random()*21))
+  GOALKEEPER_SKILLS.forEach(([key])=>values[key]=35+Math.floor(Math.random()*16))
+  const bump=(key:string,n:number)=>values[key]=Math.max(20,Math.min(85,(values[key]||40)+n))
+  if(d.origin==='Парень из деревни'||d.origin==='Спортивная семья'){bump('stamina',9);bump('strength',7);bump('speed',4);bump('shortPassing',-3)}
+  if(d.origin==='Сын футбольной звезды'){bump('shortPassing',7);bump('longPassing',4);bump('positioning',5);bump('dribbling',3)}
+  if(d.origin==='Уличный талант'){bump('dribbling',10);bump('agility',7);bump('acceleration',4);bump('positioning',-5)}
+  if(d.origin==='Воспитанник академии'){bump('tacticalAwareness',0);bump('shortPassing',6);bump('longPassing',5);bump('positioning',7);bump('interceptions',3)}
+  if(d.origin==='Поздно обнаруженный талант'){bump('finishing',6);bump('physical',0);bump('strength',4);bump('shortPassing',-2)}
+  if(d.position==='Центральный нападающий'){bump('finishing',7);bump('shooting',5);bump('speed',3)}
+  if(d.position.includes('вингер')){bump('speed',6);bump('acceleration',6);bump('dribbling',5);bump('crossing',3)}
+  if(d.position.includes('полузащитник')){bump('shortPassing',6);bump('longPassing',4);bump('positioning',4)}
+  if(d.position.includes('защитник')){bump('tackling',8);bump('marking',7);bump('heading',4);bump('strength',3)}
+  if(d.position==='Вратарь'){GOALKEEPER_SKILLS.forEach(([key])=>values[key]=39+Math.floor(Math.random()*17))}
+  if(d.traits.includes('Командный диспетчер'))bump('shortPassing',3)
+  if(d.traits.includes('Индивидуалист'))bump('dribbling',3)
+  if(d.traits.includes('Хладнокровный завершитель'))bump('finishing',3)
+  if(d.traits.includes('Командный игрок'))bump('shortPassing',2)
+  if(d.traits.includes('Лидер'))bump('positioning',2)
+  if(d.traits.includes('Несгибаемый'))bump('stamina',2)
+  values.weakFoot = Math.max(20,Math.min(45,values.weakFoot||30))
+  return values
+}
+function calculateOvr(skills:Record<string,number>,position:Position):number {
+  const keys = position==='Вратарь'?GOALKEEPER_SKILLS.map(x=>x[0]):position==='Центральный нападающий'?['finishing','shooting','shotPower','speed','acceleration','dribbling','heading','weakFoot']:position.includes('защитник')?['tackling','interceptions','positioning','marking','heading','strength','speed','stamina']:position.includes('полузащитник')?['shortPassing','longPassing','dribbling','positioning','stamina','agility','tackling','speed']:['speed','acceleration','dribbling','crossing','finishing','shortPassing','agility','weakFoot']
+  const avg=keys.reduce((sum,key)=>sum+(skills[key]||40),0)/keys.length
+  return Math.max(50,Math.min(60,Math.round(50+(avg-35)*0.55)))
+}
+function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?:boolean}) {
+  const [primary,secondary]=kitColors[club]||['#a98a52','#f1e7d0']
+  const skin={Светлый:'#e4c3a6',Средний:'#c99570',Смуглый:'#986747',Тёмный:'#68432f'}[value.skin]
+  const hair={Тёмный:'#24201d',Русый:'#82613d',Светлый:'#c5a36d',Рыжий:'#9b4e2d'}[value.hairColor]
+  return <div className={large?'avatar-art avatar-large':'avatar-art'} style={{'--kit':primary,'--kit2':secondary,'--skin':skin,'--hair':hair} as React.CSSProperties}>
+    <div className={'avatar-body '+value.body.toLowerCase().replace(' ','-')}></div>
+    <div className="avatar-neck"></div><div className={'avatar-head face-'+value.face.toLowerCase().replaceAll(' ','-')}>
+      <div className={'avatar-hair hair-'+value.hair.toLowerCase().replaceAll(' ','-')}></div>
+      <i className="eye left"></i><i className="eye right"></i><i className="nose"></i><i className="mouth"></i>
+      {value.facialHair!=='Без бороды'&&<div className={'avatar-beard beard-'+value.facialHair.toLowerCase().replaceAll(' ','-')}></div>}
+    </div>
+    <span className="avatar-number">16</span>
+  </div>
+}
+
+export default function CareerCreator({onCreate,hasCareer,onContinue,onStartOver}:{onCreate:(draft:PlayerDraft)=>void;hasCareer:boolean;onContinue:()=>void;onStartOver:()=>void}) {
+  const [draft,setDraft]=useState<PlayerDraft>(()=>{try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')||blankDraft()}catch{return blankDraft()}})
+  const [step,setStep]=useState(1)
+  const [screen,setScreen]=useState<'landing'|'wizard'>(hasCareer?'landing':'landing')
+  const [message,setMessage]=useState('')
+  const [showCities,setShowCities]=useState(false)
+  const [citySearch,setCitySearch]=useState('')
+  const cityList=useMemo(()=>draft.nationality?cities[draft.nationality]||[]:[],[draft.nationality])
+  const skills=useMemo(()=>createSkills(draft),[draft])
+  const ovr=useMemo(()=>calculateOvr(skills,draft.position),[skills,draft.position])
+  useEffect(()=>{if(screen==='wizard')localStorage.setItem(DRAFT_KEY,JSON.stringify({...draft,step}))},[draft,step,screen])
+  const update=<K extends keyof PlayerDraft>(key:K,value:PlayerDraft[K])=>setDraft(old=>({...old,[key]:value}))
+  const randomize=()=>{
+    const country=rand(countries)
+    const n=names[country]
+    const next:PlayerDraft={firstName:rand(n.first),lastName:rand(n.last),nationality:country,city:rand(cities[country]),position:rand(positions),foot:rand(['Правая','Левая'] as const),club:rand(clubs),origin:rand(origins).name,traits:traitGroups.map(group=>rand(group.items)[0]) as [string,string,string],avatar:{hair:rand(avatarOptions.hair),hairColor:rand(avatarOptions.hairColor),skin:rand(avatarOptions.skin),face:rand(avatarOptions.face),facialHair:rand(avatarOptions.facialHair),body:rand(avatarOptions.body)},skills:{}}
+    setDraft(next);setMessage('Сгенерирован новый футболист. Можно изменить любые данные вручную.')
+  }
+  const startFresh=()=>{
+    if(hasCareer&&!window.confirm('Начать новую карьеру? Текущая карьера останется сохранённой, но черновик анкеты будет сброшен.'))return
+    if(!window.confirm('Ты действительно хочешь начать заново? Все данные незавершённой карьеры будут потеряны.'))return
+    localStorage.removeItem(DRAFT_KEY);setDraft(blankDraft());setStep(1);setMessage('');setScreen('wizard');onStartOver()
+  }
+  const begin=()=>{setDraft(blankDraft());setStep(1);setMessage('');setScreen('wizard')}
+  const validStep1=!!(draft.firstName.trim()&&draft.lastName.trim()&&draft.nationality&&draft.city&&draft.position&&draft.foot&&draft.club)
+  const validStep2=!!draft.origin
+  const validStep3=draft.traits.every(Boolean)
+  const missing=[!draft.firstName.trim()&&'имя',!draft.lastName.trim()&&'фамилия',!draft.nationality&&'страна',!draft.city&&'город',!draft.position&&'позиция',!draft.foot&&'ведущая нога',!draft.club&&'стартовый клуб'].filter(Boolean)
+  const next=()=>{if(step===1&&!validStep1){setMessage('Заполни обязательные поля: '+missing.join(', ')+'.');return}if(step===2&&!validStep2){setMessage('Выбери предысторию.');return}if(step===3&&!validStep3){setMessage('Выбери по одной черте в каждой категории.');return}setMessage('');setStep(s=>Math.min(4,s+1))}
+  const back=()=>{setMessage('');setStep(s=>Math.max(1,s-1))}
+  const finish=()=>{const complete={...draft,skills};onCreate(complete);localStorage.removeItem(DRAFT_KEY);setScreen('landing')}
+  if(screen==='landing')return <main className="podkat-landing">
+    <div className="stadium-lights"></div><div className="landing-top"><div className="landing-logo"><span>П</span>ПОДКАТ</div><small>CAREER MODE</small></div>
+    <div className="landing-content"><small className="landing-kicker">ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ</small><h1>КАРЬЕРА<br/><em>ФУТБОЛИСТА</em></h1><p>От первого дворового матча до легенды большого футбола</p>
+      {hasCareer&&<div className="landing-actions"><button className="gold-button" onClick={onContinue}>ПРОДОЛЖИТЬ КАРЬЕРУ ↗</button><button className="outline-button" onClick={startFresh}>НАЧАТЬ ЗАНОВО</button></div>}
+      {!hasCareer&&<button className="gold-button landing-start" onClick={begin}>НАЧАТЬ КАРЬЕРУ ФУТБОЛИСТА ↗</button>}
+    </div>
+    <div className="landing-bottom"><span>РОССИЙСКАЯ ПРЕМЬЕР-ЛИГА</span><span>ТВОЙ ПУТЬ. ТВОИ ПРАВИЛА.</span></div>
+  </main>
+  return <main className="creator-screen">
+    <header className="creator-header"><div className="landing-logo"><span>П</span>ПОДКАТ</div><small>СОЗДАНИЕ КАРЬЕРЫ</small><button onClick={()=>setScreen('landing')}>ВЫЙТИ</button></header>
+    <div className="creator-layout"><aside className="creator-aside"><small className="landing-kicker">НОВАЯ ГЛАВА</small><h1>Стань тем,<br/><em>кем тебя<br/>запомнят.</em></h1><p>Тебе 16 лет. Профессиональная карьера начинается с одного решения.</p><div className="creator-step-list">{['Твой футболист','Твоя история','Твой характер','Карточка игрока'].map((label,i)=><div className={step===i+1?'current':step>i+1?'done':''} key={label}><b>{step>i+1?'✓':'0'+(i+1)}</b><span>{label}</span></div>)}</div></aside>
+      <section className="creator-panel"><div className="creator-panel-head"><div><small>ЭТАП {String(step).padStart(2,'0')} / 04</small><h2>{['Твой футболист','Твоя история','Твой характер','Твоя карточка'][step-1]}</h2></div><span className="age-pill">ВОЗРАСТ · 16</span></div>
+      {step===1&&<><div className="creator-fields"><label>Имя<input value={draft.firstName} onChange={e=>update('firstName',e.target.value)} placeholder="Введи имя"/></label><label>Фамилия<input value={draft.lastName} onChange={e=>update('lastName',e.target.value)} placeholder="Введи фамилию"/></label><label>Страна<select value={draft.nationality} onChange={e=>{update('nationality',e.target.value);update('city','');setCitySearch('')}}><option value="">Выбери страну…</option>{countries.map(x=><option key={x}>{x}</option>)}</select></label><label className="city-field">Город<input value={draft.city||citySearch} disabled={!draft.nationality} onChange={e=>{setCitySearch(e.target.value);update('city','');setShowCities(true)}} onFocus={()=>setShowCities(true)} placeholder={draft.nationality?'Начни вводить город…':'Сначала выбери страну'} list="city-options"/><datalist id="city-options">{cityList.filter(x=>x.toLowerCase().includes(citySearch.toLowerCase())).map(x=><option key={x} value={x}/>)}</datalist><small>{draft.nationality?'Выбери город из списка или введи свой':'Список городов зависит от страны'}</small></label><label>Игровая позиция<select value={draft.position} onChange={e=>update('position',e.target.value as Position)}><option value="">Выбери позицию…</option>{positions.map(x=><option key={x}>{x}</option>)}</select></label><label>Ведущая нога<select value={draft.foot} onChange={e=>update('foot',e.target.value as 'Правая'|'Левая')}><option value="">Выбери…</option><option>Правая</option><option>Левая</option></select></label><label className="wide">Стартовый клуб РПЛ<select value={draft.club} onChange={e=>update('club',e.target.value)}><option value="">Выбери клуб…</option>{clubs.map(x=><option key={x}>{x}</option>)}</select></label></div><button className="random-button" onClick={randomize}>✦ СЛУЧАЙНЫЕ ДАННЫЕ</button></>}
+      {step===2&&<div className="origin-choices">{origins.map((x,i)=><button type="button" className={draft.origin===x.name?'origin-choice selected':''} onClick={()=>update('origin',x.name)} key={x.name}><small>0{i+1}</small><b>{x.name}</b><span>{x.desc}</span><i>{draft.origin===x.name?'ВЫБРАНО':'ВЫБРАТЬ'}</i></button>)}</div>}
+      {step===3&&<div className="trait-choices">{traitGroups.map((group,i)=><section key={group.title}><div className="trait-category-head"><b>0{i+1} / {group.title}</b><small>ВЫБЕРИ ОДНУ ЧЕРТУ</small></div><div className="trait-options">{group.items.map(([name,desc])=><button type="button" className={draft.traits[i]===name?'trait-option selected':''} onClick={()=>setDraft(old=>({...old,traits:old.traits.map((v,j)=>j===i?name:v) as [string,string,string]}))} key={name}><b>{name}</b><span>{desc}</span></button>)}</div></section>)}</div>}
+      {step===4&&<div className="final-preview"><div className="final-player-card"><div className="final-card-top"><span>ПОДКАТ / PLAYER CARD</span><b>№ 16</b></div><Avatar value={draft.avatar} club={draft.club} large/><div className="final-player-name"><small>{draft.position.toUpperCase()} · {draft.nationality.toUpperCase()}</small><h3>{draft.firstName} {draft.lastName}</h3><span>{draft.city} · {draft.foot.toLowerCase()} нога</span></div><div className="final-player-bottom"><div><small>СТАРТОВЫЙ КЛУБ</small><b>{draft.club}</b></div><strong>{ovr}<small>OVR</small></strong></div></div><div className="avatar-editor"><div className="avatar-editor-head"><b>ВНЕШНОСТЬ ИГРОКА</b><small>НАСТРОЙ АВАТАР</small></div>{([['hair','Причёска',avatarOptions.hair],['hairColor','Цвет волос',avatarOptions.hairColor],['skin','Цвет кожи',avatarOptions.skin],['face','Черты лица',avatarOptions.face],['facialHair','Борода и усы',avatarOptions.facialHair],['body','Телосложение',avatarOptions.body]] as [keyof AvatarOptions,string,string[]][]).map(([key,label,options])=><label key={key}>{label}<select value={draft.avatar[key]} onChange={e=>update('avatar',{...draft.avatar,[key]:e.target.value})}>{options.map(x=><option key={x}>{x}</option>)}</select></label>)}</div><div className="final-details"><div><small>ПРЕДЫСТОРИЯ</small><b>{draft.origin}</b></div><div><small>ЧЕРТЫ ХАРАКТЕРА</small><b>{draft.traits.join(' · ')}</b></div><div><small>ПОТЕНЦИАЛ РАЗВИТИЯ</small><b>ОТКРОЕТСЯ В КАРЬЕРЕ</b></div></div></div>}
+      {message&&<p className="creator-message">{message}</p>}
+      <div className="creator-actions">{step>1&&<button className="back-button" onClick={back}>← НАЗАД</button>}<span>{step===1?'Все поля обязательны':step===2?'Выбери свою историю':step===3?'По одной черте из каждой категории':'Проверь игрока перед стартом'}</span>{step<4?<button className="gold-button" onClick={next}>ДАЛЕЕ ↗</button>:<button className="gold-button" onClick={finish}>НАЧАТЬ КАРЬЕРУ ↗</button>}</div>
+      </section>
+    </div>
+  </main>
+}
