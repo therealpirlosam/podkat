@@ -35,6 +35,7 @@ export type MatchSimulationInput = {
   traits: string[]
   squad: string
   skills: Record<string, number>
+  competitionRank?: number
 }
 
 const opponentsByTier = [
