@@ -115,7 +115,7 @@ const originPhotos = [
   'https://images.unsplash.com/photo-1762673762157-f7d1f772594a?auto=format&fit=crop&w=1200&q=85',
   'https://images.unsplash.com/photo-1770237710424-7ffa780f68d1?auto=format&fit=crop&w=1200&q=85',
   'https://images.unsplash.com/photo-1777489689168-497290f235d5?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1792005121928-a8a295721f68?auto=format&fit=crop&w=1200&q=85'
+  'https://images.unsplash.com/photo-1773006088941-0262e88a7e60?auto=format&fit=crop&w=1200&q=85'
 ]
 const CAREER_ART_SPRITE = '/podkat/assets/career-art.svg'
 const traitImages: Record<string,string> = {"Командный диспетчер":"dispatcher","Индивидуалист":"solo","Хладнокровный завершитель":"finisher","Авантюрист":"risk","Лидер":"leader","Командный игрок":"team","Душа раздевалки":"locker","Одиночка":"lone","Хладнокровный":"calm","Вспыльчивый":"fire","Самоуверенный":"confidence","Несгибаемый":"resilience"}
