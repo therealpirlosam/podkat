@@ -124,13 +124,13 @@ const traitImpacts: Record<string,{outfield:string;goalkeeper:string}> = {
 }
 
 const originPhotos = [
-  // Unsplash: each photo should communicate the specific backstory, not just show generic football.
-  'https://images.unsplash.com/photo-1541887907133-59852349d740?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1793104087732-735b93d12e2b?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1762673762157-f7d1f772594a?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1770237710424-7ffa780f68d1?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1777489689168-497290f235d5?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1773006088941-0262e88a7e60?auto=format&fit=crop&w=1200&q=85'
+  // Pexels CDN: avoid Unsplash, whose image host is unavailable to many visitors in Russia.
+  'https://images.pexels.com/photos/37926436/pexels-photo-37926436.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/30584996/pexels-photo-30584996.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/30612732/pexels-photo-30612732.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/28887300/pexels-photo-28887300.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/29680573/pexels-photo-29680573.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/38808209/pexels-photo-38808209.jpeg?auto=compress&cs=tinysrgb&w=1200'
 ]
 const CAREER_ART_SPRITE = '/podkat/assets/career-art.svg'
 const traitImages: Record<string,string> = {"Командный диспетчер":"dispatcher","Индивидуалист":"solo","Хладнокровный завершитель":"finisher","Авантюрист":"risk","Лидер":"leader","Командный игрок":"team","Душа раздевалки":"locker","Одиночка":"lone","Хладнокровный":"calm","Вспыльчивый":"fire","Самоуверенный":"confidence","Несгибаемый":"resilience"}
