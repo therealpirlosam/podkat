@@ -122,13 +122,14 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
     { minute: 90, type: 'whistle', team: 'neutral', title: 'Финальный свисток', detail: 'Матч завершён.' }
   ]
 
+  const playerEntryMinute = played ? Math.max(1, 90 - minutesPlayed) : 91
   const playerGoalIndexes = new Set(shuffledIndexes(teamGoals).slice(0, playerGoals))
   const assistIndexes = new Set(shuffledIndexes(teamGoals).filter(index => !playerGoalIndexes.has(index)).slice(0, playerAssists))
   for (let index = 0; index < teamGoals; index++) {
     const scorer = playerGoalIndexes.has(index) ? input.playerName : pick(teammates)
     const assist = assistIndexes.has(index) ? input.playerName : Math.random() < 0.68 ? pick(teammates) : ''
     drafts.push({
-      minute: Math.round(randomBetween(4, 88)),
+      minute: Math.round(randomBetween(playerGoalIndexes.has(index) || assistIndexes.has(index) ? Math.max(4, playerEntryMinute) : 4, 88)),
       type: 'goal',
       team: 'player',
       title: 'ГОЛ! ' + scorer,
@@ -146,8 +147,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   }
 
   if (played && minutesPlayed < 90) {
-    const entryMinute = Math.max(1, 90 - minutesPlayed)
-    drafts.push({ minute: entryMinute, type: 'substitution', team: 'player', title: 'Выход на поле', detail: input.playerName + ' вступает в игру.' })
+    drafts.push({ minute: playerEntryMinute, type: 'substitution', team: 'player', title: 'Выход на поле', detail: input.playerName + ' вступает в игру.' })
   }
   for (const team of ['player', 'opponent'] as const) {
     if (Math.random() < 0.82) {
