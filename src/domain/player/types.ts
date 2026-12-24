@@ -1,11 +1,13 @@
 export type PlayerPosition =
   | 'goalkeeper'
   | 'centre-back'
-  | 'left-back'\n  | 'right-back'
+  | 'left-back'
+  | 'right-back'
   | 'defensive-midfielder'
   | 'central-midfielder'
   | 'attacking-midfielder'
-  | 'winger'
+  | 'left-winger'
+  | 'right-winger'
   | 'striker'
 
 export type PreferredFoot = 'right' | 'left'
@@ -31,25 +33,52 @@ export interface PersonalityTraits {
 
 export interface OutfieldAttributes {
   speed: number
+  acceleration: number
   shooting: number
-  passing: number
+  shotPower: number
+  finishing: number
   dribbling: number
-  defending: number
-  physical: number
-  tacticalAwareness: number
+  shortPassing: number
+  longPassing: number
+  crossing: number
+  tackling: number
+  interceptions: number
+  positioning: number
+  marking: number
+  heading: number
+  stamina: number
+  strength: number
+  agility: number
+  balance: number
+  jumping: number
+  weakFoot: number
 }
 
 export interface GoalkeeperAttributes {
   reflexes: number
-  aerialCommand: number
+  jumping: number
+  linePlay: number
+  comingOut: number
+  oneOnOne: number
   handling: number
-  distribution: number
+  parrying: number
+  footwork: number
   positioning: number
+  throwing: number
 }
 
 export interface PlayerAttributes {
   outfield: OutfieldAttributes
   goalkeeper?: GoalkeeperAttributes
+}
+
+export interface PlayerAvatar {
+  hair: string
+  hairColor: string
+  skin: string
+  face: string
+  facialHair: string
+  body: string
 }
 
 export interface Player {
@@ -65,6 +94,7 @@ export interface Player {
   preferredFoot: PreferredFoot
   originId: PlayerOriginId
   personality: PersonalityTraits
+  avatar?: PlayerAvatar
   attributes: PlayerAttributes
   potential: number
   createdAt: string
