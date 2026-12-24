@@ -56,14 +56,14 @@ export interface OutfieldAttributes {
 
 export interface GoalkeeperAttributes {
   reflexes: number
-  jumping: number
+  gkJumping: number
   linePlay: number
   comingOut: number
   oneOnOne: number
   handling: number
   parrying: number
-  footwork: number
-  positioning: number
+  gkFootwork: number
+  gkPositioning: number
   throwing: number
 }
 
