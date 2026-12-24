@@ -19,7 +19,7 @@ function load():Career|null{
   const skills:Record<string,number>={...Object.fromEntries([...FIELD_SKILLS,...GOALKEEPER_SKILLS].map(([key])=>[key,40])),...(old.skills||{})}
   if(!old.skills&&old.stats){skills.speed=old.stats.speed;skills.shooting=old.stats.shooting;skills.shortPassing=old.stats.passing;skills.dribbling=old.stats.dribbling;skills.tackling=old.stats.defending;skills.strength=old.stats.physical;skills.positioning=old.stats.tactical}
   const stats:Stats=old.stats||{speed:skills.speed,shooting:skills.shooting,passing:skills.shortPassing,dribbling:skills.dribbling,defending:skills.tackling,physical:skills.strength,tactical:skills.positioning}
-  return {...old,nationality:old.nationality||'Россия',position,avatar:old.avatar||fallbackAvatar,skills,stats,lastMatch:old.lastMatch||null,ovr:old.ovr??Math.max(50,Math.min(60,calculateOvr(skills,position)))} as Career
+  return {...old,nationality:old.nationality||'Россия',position,avatar:old.avatar||fallbackAvatar,skills,stats,lastMatch:old.lastMatch?{...old.lastMatch,timeline:old.lastMatch.timeline||[]}:null,ovr:old.ovr??Math.max(50,Math.min(60,calculateOvr(skills,position)))} as Career
  }catch{return null}
 }
 function App(){
