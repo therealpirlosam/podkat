@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import type { AvatarOptions } from './CareerCreator'
 
@@ -131,7 +131,6 @@ export default function Avatar3D({value,club,large=false}:Props) {
   const renderer=useRef<THREE.WebGLRenderer|null>(null)
   const scene=useRef<THREE.Scene|null>(null)
   const camera=useRef<THREE.OrthographicCamera|null>(null)
-  const drag=useRef<{x:number;rotation:number}|null>(null)
 
   useEffect(()=>{
     if(!host.current)return
@@ -144,29 +143,29 @@ export default function Avatar3D({value,club,large=false}:Props) {
     currentRenderer.outputColorSpace=THREE.SRGBColorSpace
     currentRenderer.toneMapping=THREE.ACESFilmicToneMapping
     currentRenderer.toneMappingExposure=1.15
-    currentRenderer.domElement.setAttribute('aria-label','Трёхмерная модель футболиста. Проведи пальцем, чтобы повернуть.')
+    currentRenderer.domElement.setAttribute('aria-label','Статичный трёхмерный портрет лица футболиста.')
     currentRenderer.domElement.style.display='block'
     currentRenderer.domElement.style.width='100%'
     currentRenderer.domElement.style.height='100%'
     host.current.appendChild(currentRenderer.domElement)
     const currentScene=new THREE.Scene()
-    const currentCamera=new THREE.OrthographicCamera(-1.35,1.35,1.55,-1.55,.1,30)
-    currentCamera.position.set(0,1.45,7)
-    currentCamera.lookAt(0,1.25,0)
+    const currentCamera=new THREE.OrthographicCamera(-.72,.72,.82,-.82,.1,30)
+    currentCamera.position.set(0,2.46,7)
+    currentCamera.lookAt(0,2.46,0)
     currentScene.add(new THREE.HemisphereLight(0xffe8c2,0x29231b,2.1))
     const key=new THREE.DirectionalLight(0xffedcf,3.2);key.position.set(-3,5,5);currentScene.add(key)
     const fill=new THREE.DirectionalLight(0x9eb7d3,1.15);fill.position.set(3,2,-3);currentScene.add(fill)
     const rim=new THREE.PointLight(0xc7a45d,1.8,8);rim.position.set(0,3,-2);currentScene.add(rim)
     const model=buildPlayer(currentScene,value,club)
     const width=Math.max(host.current.clientWidth,80),height=Math.max(host.current.clientHeight,80)
-    currentCamera.left=-1.35*width/height;currentCamera.right=1.35*width/height
+    currentCamera.left=-.72*width/height;currentCamera.right=.72*width/height
     currentCamera.updateProjectionMatrix();currentRenderer.setSize(width,height,false)
     currentRenderer.render(currentScene,currentCamera)
     renderer.current=currentRenderer;scene.current=currentScene;camera.current=currentCamera;player.current=model
     const resize=()=>{
       if(!host.current)return
       const w=Math.max(host.current.clientWidth,80),h=Math.max(host.current.clientHeight,80)
-      currentCamera.left=-1.35*w/h;currentCamera.right=1.35*w/h;currentCamera.top=1.55;currentCamera.bottom=-1.55
+      currentCamera.left=-.72*w/h;currentCamera.right=.72*w/h;currentCamera.top=.82;currentCamera.bottom=-.82
       currentCamera.updateProjectionMatrix();currentRenderer.setSize(w,h,false);currentRenderer.render(currentScene,currentCamera)
     }
     const observer=new ResizeObserver(resize);observer.observe(host.current)
@@ -179,17 +178,5 @@ export default function Avatar3D({value,club,large=false}:Props) {
     }
   },[value.hair,value.hairColor,value.skin,value.face,value.facialHair,value.body,club])
 
-  const rotate=(event:PointerEvent<HTMLDivElement>)=>{
-    if(!player.current||!renderer.current||!scene.current||!camera.current)return
-    if(event.type==='pointerdown'){
-      drag.current={x:event.clientX,rotation:player.current.rotation.y}
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } else if(event.type==='pointermove'&&drag.current){
-      player.current.rotation.y=drag.current.rotation+(event.clientX-drag.current.x)*.012
-      renderer.current.render(scene.current,camera.current)
-    } else if(event.type==='pointerup'||event.type==='pointercancel'){
-      drag.current=null
-    }
-  }
-  return <div ref={host} className={large?'avatar-art avatar-large avatar-3d':'avatar-art avatar-3d'} onPointerDown={rotate} onPointerMove={rotate} onPointerUp={rotate} onPointerCancel={rotate} title="Проведи пальцем или мышью, чтобы повернуть футболиста" />
+  return <div ref={host} className={large?'avatar-art avatar-large avatar-3d':'avatar-art avatar-3d'} aria-label="Портрет футболиста" />
 }
