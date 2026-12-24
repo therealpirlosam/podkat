@@ -191,7 +191,7 @@ export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(d
   const randomize=()=>{
     const country=rand(countries)
     const n=names[country]
-    const next:PlayerDraft={firstName:rand(n.first),lastName:rand(n.last),nationality:country,city:rand(cities[country]),position:rand(positions),foot:rand(['Правая','Левая'] as const),club:rand(clubs),origin:rand(origins).name,traits:traitGroups.map(group=>rand(group.items)[0]) as [string,string,string],avatar:{hair:rand(avatarOptions.hair),hairColor:rand(avatarOptions.hairColor),skin:rand(avatarOptions.skin),face:rand(avatarOptions.face),facialHair:rand(avatarOptions.facialHair),body:rand(avatarOptions.body)},skills:{}}
+    const next:PlayerDraft={firstName:rand(n.first),lastName:rand(n.last),nationality:country,city:rand(cities[country]),position:rand(positions),foot:rand(['Правая','Левая'] as const),club:rand(clubs),origin:rand(origins).name,traits:traitGroups.map(group=>group.items[Math.floor(Math.random()*group.items.length)][0]) as [string,string,string],avatar:{hair:rand(avatarOptions.hair),hairColor:rand(avatarOptions.hairColor),skin:rand(avatarOptions.skin),face:rand(avatarOptions.face),facialHair:rand(avatarOptions.facialHair),body:rand(avatarOptions.body)},skills:{}}
     setDraft(next);setMessage('Сгенерирован новый футболист. Можно изменить любые данные вручную.')
   }
   const startFresh=()=>{
