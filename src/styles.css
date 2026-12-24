@@ -80,3 +80,12 @@
 .origin-copy{min-height:151px}
 .origin-copy .origin-impact{display:block;color:#d6c18f;font-size:8px;font-weight:650;line-height:1.5;letter-spacing:0;text-transform:none;margin-top:2px}
 @media(max-width:620px){.origin-copy{min-height:160px}.origin-copy .origin-impact{font-size:7px;line-height:1.45}}
+
+
+/* Cinematic photographic artwork for the six career origins */
+.origin-visual-wrap{position:relative;width:100%;height:148px;overflow:hidden;border-bottom:1px solid #80643b;background:#100f0d}
+.origin-visual-wrap:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#09080708 35%,#09080788 100%),linear-gradient(90deg,#09080730,transparent 55%);pointer-events:none}
+.origin-visual-wrap .origin-visual{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;border:0;filter:saturate(.78) contrast(1.08) brightness(.82);transition:transform .5s ease,filter .5s ease}
+.origin-choice:hover .origin-visual-wrap .origin-visual,.origin-choice.selected .origin-visual-wrap .origin-visual{filter:saturate(.98) contrast(1.1) brightness(.94)}
+.origin-choice:hover .origin-visual-wrap .origin-visual{transform:scale(1.055)}
+@media(max-width:620px){.origin-visual-wrap{height:112px}}
