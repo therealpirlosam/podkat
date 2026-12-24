@@ -1,3 +1,13 @@
+export type MatchTimelineEvent = {
+  id: string
+  minute: number
+  type: 'whistle' | 'goal' | 'substitution' | 'yellow-card' | 'save' | 'chance'
+  team: 'player' | 'opponent' | 'neutral'
+  title: string
+  detail: string
+  score?: string
+}
+
 export type SimulatedMatch = {
   id: number
   week: number
@@ -10,11 +20,13 @@ export type SimulatedMatch = {
   rating: number | null
   playerGoals: number
   playerAssists: number
+  timeline: MatchTimelineEvent[]
 }
 
 export type MatchSimulationInput = {
   week: number
   club: string
+  playerName: string
   position: string
   ovr: number
   form: number
@@ -34,9 +46,11 @@ const youthOpponents = [
   'Академия «Старт»',
   'Молодёжка «Зенит-Регион»'
 ]
-
+const teammates = ['Артём Соколов', 'Максим Волков', 'Даниил Орлов', 'Егор Миронов', 'Кирилл Фомин']
+const opponents = ['Алексей Громов', 'Матвей Крылов', 'Роман Белов', 'Илья Захаров', 'Никита Павлов']
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const randomBetween = (min: number, max: number) => min + Math.random() * (max - min)
+const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)]
 
 function poisson(lambda: number): number {
   const limit = Math.exp(-lambda)
@@ -53,6 +67,10 @@ function countPersonalGoals(teamGoals: number, chance: number): number {
   let goals = 0
   for (let i = 0; i < teamGoals; i++) if (Math.random() < chance) goals++
   return goals
+}
+
+function shuffledIndexes(length: number): number[] {
+  return Array.from({ length }, (_, index) => index).sort(() => Math.random() - 0.5)
 }
 
 export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
@@ -98,6 +116,94 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
     ? Math.round(clamp(6.15 + resultBoost + playerGoals * 0.9 + playerAssists * 0.58 + skillBoost + (input.form - 60) * 0.012 + randomBetween(-0.55, 0.55), 4.5, 9.8) * 10) / 10
     : null
 
+  const drafts: Omit<MatchTimelineEvent, 'id' | 'score'>[] = [
+    { minute: 0, type: 'whistle', team: 'neutral', title: 'Стартовый свисток', detail: 'Команды начали матч.' },
+    { minute: 45, type: 'whistle', team: 'neutral', title: 'Перерыв', detail: 'Первый тайм завершён.' },
+    { minute: 90, type: 'whistle', team: 'neutral', title: 'Финальный свисток', detail: 'Матч завершён.' }
+  ]
+
+  const playerGoalIndexes = new Set(shuffledIndexes(teamGoals).slice(0, playerGoals))
+  const assistIndexes = new Set(shuffledIndexes(teamGoals).filter(index => !playerGoalIndexes.has(index)).slice(0, playerAssists))
+  for (let index = 0; index < teamGoals; index++) {
+    const scorer = playerGoalIndexes.has(index) ? input.playerName : pick(teammates)
+    const assist = assistIndexes.has(index) ? input.playerName : Math.random() < 0.68 ? pick(teammates) : ''
+    drafts.push({
+      minute: Math.round(randomBetween(4, 88)),
+      type: 'goal',
+      team: 'player',
+      title: 'ГОЛ! ' + scorer,
+      detail: assist ? 'Голевая передача: ' + assist + '.' : 'Атака завершилась точным ударом.'
+    })
+  }
+  for (let index = 0; index < opponentGoals; index++) {
+    drafts.push({
+      minute: Math.round(randomBetween(4, 88)),
+      type: 'goal',
+      team: 'opponent',
+      title: 'Гол соперника: ' + pick(opponents),
+      detail: Math.random() < 0.65 ? 'Соперник завершил быструю атаку.' : 'Точный удар после розыгрыша у штрафной.'
+    })
+  }
+
+  if (played && minutesPlayed < 90) {
+    const entryMinute = Math.max(1, 90 - minutesPlayed)
+    drafts.push({ minute: entryMinute, type: 'substitution', team: 'player', title: 'Выход на поле', detail: input.playerName + ' вступает в игру.' })
+  }
+  for (const team of ['player', 'opponent'] as const) {
+    if (Math.random() < 0.82) {
+      drafts.push({
+        minute: Math.round(randomBetween(55, 82)),
+        type: 'substitution',
+        team,
+        title: 'Замена',
+        detail: team === 'player' ? pick(teammates) + ' выходит вместо партнёра по команде.' : pick(opponents) + ' выходит на поле.'
+      })
+    }
+    if (Math.random() < 0.55) {
+      drafts.push({
+        minute: Math.round(randomBetween(18, 84)),
+        type: 'yellow-card',
+        team,
+        title: 'Жёлтая карточка',
+        detail: (team === 'player' ? pick(teammates) : pick(opponents)) + ' наказан за нарушение правил.'
+      })
+    }
+    const saves = Math.floor(randomBetween(1, 4))
+    for (let index = 0; index < saves; index++) {
+      drafts.push({
+        minute: Math.round(randomBetween(8, 87)),
+        type: 'save',
+        team,
+        title: 'Сейв вратаря',
+        detail: team === 'player' ? 'Голкипер команды отразил опасный удар.' : 'Вратарь соперника спас команду после удара.'
+      })
+    }
+    if (Math.random() < 0.75) {
+      drafts.push({
+        minute: Math.round(randomBetween(12, 86)),
+        type: 'chance',
+        team,
+        title: 'Опасный момент',
+        detail: team === 'player' ? 'Команда создала момент у чужих ворот, но не попала в створ.' : 'Соперник проверил реакцию нашего голкипера.'
+      })
+    }
+  }
+
+  drafts.sort((a, b) => a.minute - b.minute)
+  let playerScore = 0
+  let opponentScore = 0
+  const timeline: MatchTimelineEvent[] = drafts.map((event, index) => {
+    if (event.type === 'goal') {
+      if (event.team === 'player') playerScore++
+      else opponentScore++
+    }
+    return {
+      ...event,
+      id: 'm' + input.week + '-' + index,
+      score: event.type === 'goal' ? (homeIsPlayer ? playerScore + ':' + opponentScore : opponentScore + ':' + playerScore) : undefined
+    }
+  })
+
   return {
     id: Date.now() + Math.floor(Math.random() * 999),
     week: input.week,
@@ -109,6 +215,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
     minutesPlayed,
     rating,
     playerGoals,
-    playerAssists
+    playerAssists,
+    timeline
   }
 }
