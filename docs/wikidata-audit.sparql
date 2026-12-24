@@ -1,0 +1,52 @@
+# Аудит полноты клубной карьеры 20 известных футболистов в Wikidata
+# Запускать через https://query.wikidata.org/ (вставить запрос в редактор)
+# P54 = member of sports team; P580/P582 = даты начала/окончания (в этом аудите пока считаем клубные связи).
+
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX bd: <http://www.bigdata.com/rdf#>
+
+SELECT
+  ?player
+  ?playerLabel
+  (COUNT(DISTINCT ?club) AS ?teamCount)
+  (GROUP_CONCAT(DISTINCT ?clubLabel; separator=" | ") AS ?teams)
+WHERE {
+  VALUES ?player {
+    wd:Q615
+    wd:Q11571
+    wd:Q46896
+    wd:Q483309
+    wd:Q1912
+    wd:Q142794
+    wd:Q26517
+    wd:Q1354960
+    wd:Q21621995
+    wd:Q28967995
+    wd:Q131234
+    wd:Q483837
+    wd:Q39444
+    wd:Q17507
+    wd:Q266613
+    wd:Q459830
+    wd:Q43729
+    wd:Q49704
+    wd:Q251683
+    wd:Q43926
+  }
+
+  OPTIONAL {
+    ?player p:P54 ?statement.
+    ?statement ps:P54 ?club;
+               wikibase:rank ?rank.
+    FILTER(?rank != wikibase:DeprecatedRank)
+  }
+
+  SERVICE wikibase:label {
+    bd:serviceParam wikibase:language "ru,en".
+  }
+}
+GROUP BY ?player ?playerLabel
+ORDER BY DESC(?teamCount) ?playerLabel
