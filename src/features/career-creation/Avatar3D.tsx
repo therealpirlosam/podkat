@@ -149,7 +149,7 @@ export default function Avatar3D({value,club,large=false}:Props) {
     currentRenderer.domElement.style.height='100%'
     host.current.appendChild(currentRenderer.domElement)
     const currentScene=new THREE.Scene()
-    const currentCamera=new THREE.OrthographicCamera(-.72,.72,.82,-.82,.1,30)
+    const currentCamera=new THREE.OrthographicCamera(-.56,.72,.56,-.56,.1,30)
     currentCamera.position.set(0,2.46,7)
     currentCamera.lookAt(0,2.46,0)
     currentScene.add(new THREE.HemisphereLight(0xffe8c2,0x29231b,2.1))
@@ -158,14 +158,14 @@ export default function Avatar3D({value,club,large=false}:Props) {
     const rim=new THREE.PointLight(0xc7a45d,1.8,8);rim.position.set(0,3,-2);currentScene.add(rim)
     const model=buildPlayer(currentScene,value,club)
     const width=Math.max(host.current.clientWidth,80),height=Math.max(host.current.clientHeight,80)
-    currentCamera.left=-.72*width/height;currentCamera.right=.72*width/height
+    currentCamera.left=-.56*width/height;currentCamera.right=.56*width/height
     currentCamera.updateProjectionMatrix();currentRenderer.setSize(width,height,false)
     currentRenderer.render(currentScene,currentCamera)
     renderer.current=currentRenderer;scene.current=currentScene;camera.current=currentCamera;player.current=model
     const resize=()=>{
       if(!host.current)return
       const w=Math.max(host.current.clientWidth,80),h=Math.max(host.current.clientHeight,80)
-      currentCamera.left=-.72*w/h;currentCamera.right=.72*w/h;currentCamera.top=.82;currentCamera.bottom=-.82
+      currentCamera.left=-.56*w/h;currentCamera.right=.56*w/h;currentCamera.top=.56;currentCamera.bottom=-.56
       currentCamera.updateProjectionMatrix();currentRenderer.setSize(w,h,false);currentRenderer.render(currentScene,currentCamera)
     }
     const observer=new ResizeObserver(resize);observer.observe(host.current)
