@@ -135,3 +135,57 @@ h1 em, h2 em { color: var(--lime); font-style: normal; }
   .footer { padding: 24px 6%; flex-wrap: wrap; }
   .footer > span:nth-child(2) { order: 3; width: 100%; }
 }
+
+/* Football Tic-Tac-Toe prototype */
+.nav-link { border: 0; padding: 0; color: inherit; background: transparent; cursor: pointer; font: inherit; }
+.play-section { min-height: calc(100vh - 82px); padding: 42px 7.2% 90px; max-width: 1320px; margin: 0 auto; }
+.back-link { margin-bottom: 38px; padding: 0; border: 0; background: transparent; color: #aab5aa; cursor: pointer; font: inherit; font-size: 13px; }
+.back-link:hover, .reset-button:hover { color: var(--lime); }
+.play-title { margin: 15px 0 12px; font-size: clamp(42px, 6vw, 70px); line-height: 1; letter-spacing: -.06em; }
+.play-title em, .answer-panel h2 em { color: var(--lime); font-style: normal; }
+.play-intro { color: #aab5aa; line-height: 1.65; }
+.game-status-row { display: flex; align-items: center; justify-content: space-between; margin: 30px 0 18px; color: #9aa69b; font-size: 12px; }
+.tic-board-wrap { display: grid; grid-template-columns: 145px repeat(3, minmax(0, 1fr)); gap: 8px; }
+.axis-corner, .axis-heading { display: flex; align-items: center; justify-content: center; min-height: 62px; padding: 10px; color: #aab5aa; background: #1b2920; border: 1px solid var(--line); border-radius: 5px; text-align: center; font-size: 11px; font-weight: 800; }
+.axis-corner { color: var(--lime); font-size: 9px; letter-spacing: .12em; }
+.board-row { display: contents; }
+.board-cell { min-width: 0; min-height: 145px; padding: 13px 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--line); border-radius: 5px; background: #18231c; color: #f3f5ef; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.board-cell:hover { border-color: rgba(198,243,107,.65); transform: translateY(-2px); }
+.board-cell-active { border-color: var(--lime); background: #243326; box-shadow: 0 0 0 1px var(--lime); }
+.board-cell-filled { background: #1d3022; }
+.cell-pair { color: #8e9d90; font-size: 10px; line-height: 1.4; }
+.cell-pair i { margin: 0 5px; color: var(--lime); font-style: normal; }
+.board-cell strong { color: var(--lime); font-size: 17px; overflow-wrap: anywhere; text-align: center; }
+.cell-plus { color: #7c8b7e; font-size: 26px; line-height: 1; }
+.board-cell small { color: #d5b76b; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+.answer-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; align-items: end; margin-top: 24px; padding: 24px; border: 1px solid var(--line); border-radius: 7px; background: #18231c; }
+.answer-panel h2 { margin: 10px 0 0; font-size: 21px; line-height: 1.3; }
+.answer-panel label { display: block; margin-bottom: 9px; color: #aab5aa; font-size: 11px; }
+.answer-controls { display: flex; gap: 8px; }
+.answer-controls input { width: 100%; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 5px; outline: none; background: #101713; color: #f3f5ef; font: inherit; }
+.answer-controls input:focus { border-color: var(--lime); }
+.answer-controls .primary-button { margin: 0; padding: 12px 17px; border: 0; cursor: pointer; white-space: nowrap; }
+.answer-controls .primary-button:disabled { opacity: .45; cursor: not-allowed; }
+.game-notice { padding: 13px 16px; border-left: 2px solid var(--lime); background: rgba(198,243,107,.07); color: #dce8d8; font-size: 12px; line-height: 1.5; }
+.prototype-warning { display: flex; flex-direction: column; gap: 7px; margin-top: 25px; padding: 18px 20px; border: 1px solid rgba(213,183,107,.25); border-radius: 5px; background: rgba(213,183,107,.06); color: #c4c7b9; font-size: 12px; line-height: 1.65; }
+.prototype-warning strong { color: #e5cf91; }
+.reset-button { margin-top: 20px; padding: 9px 0; border: 0; background: transparent; color: #89968a; cursor: pointer; font: inherit; font-size: 12px; }
+.game-launch { border: 0; background: transparent; cursor: pointer; font: inherit; }
+@media (max-width: 760px) {
+  .play-section { padding: 30px 5% 70px; }
+  .tic-board-wrap { grid-template-columns: 88px repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .axis-corner, .axis-heading { min-height: 57px; padding: 6px 4px; font-size: 9px; }
+  .board-cell { min-height: 120px; padding: 8px 4px; gap: 7px; }
+  .cell-pair { font-size: 8px; }
+  .board-cell strong { font-size: 13px; }
+  .board-cell small { font-size: 7px; }
+  .answer-panel { grid-template-columns: 1fr; padding: 18px; gap: 18px; }
+}
+@media (max-width: 420px) {
+  .tic-board-wrap { grid-template-columns: 72px repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .axis-heading { font-size: 8px; }
+  .board-cell { min-height: 110px; }
+  .cell-pair { font-size: 7px; }
+  .board-cell strong { font-size: 11px; }
+  .answer-controls { flex-direction: column; }
+}
