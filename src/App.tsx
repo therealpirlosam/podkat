@@ -6,6 +6,7 @@ type Stats = { speed:number; shooting:number; passing:number; dribbling:number; 
 type EventItem = { id:number; week:number; title:string; description:string; kind:'match'|'training'|'career' }
 type Career = { firstName:string; lastName:string; nationality:string; city:string; position:Position; foot:string; origin:string; traits:[string,string,string]; club:string; avatar:AvatarOptions; skills:Record<string,number>; squad:string; week:number; age:number; stats:Stats; ovr:number; potential:number; form:number; morale:number; appearances:number; goals:number; assists:number; events:EventItem[]; trained:boolean; matchPlayed:boolean }
 const SAVE_KEY='podkat-career-v1'
+const skillNames=(position:Position):[string,string][]=>position==='Вратарь'?GOALKEEPER_SKILLS:FIELD_SKILLS
 const id=()=>Date.now()+Math.floor(Math.random()*999)
 const fallbackAvatar:AvatarOptions={hair:'Короткая',hairColor:'Тёмный',skin:'Средний',face:'Обычное',facialHair:'Без бороды',body:'Атлетичное'}
 function load():Career|null{
