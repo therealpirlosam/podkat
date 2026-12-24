@@ -174,7 +174,8 @@ function createSkills(d: PlayerDraft): Record<string,number> {
 export function calculateOvr(skills:Record<string,number>,position:Position|''):number {
   const keys = position==='Вратарь'?GOALKEEPER_SKILLS.map(x=>x[0]):position==='Опорный полузащитник'?['tackling','interceptions','positioning','shortPassing','stamina','strength','marking','speed']:position==='Центральный нападающий'?['finishing','shooting','shotPower','speed','acceleration','dribbling','heading','weakFoot']:position.includes('защитник')?['tackling','interceptions','positioning','marking','heading','strength','speed','stamina']:position.includes('полузащитник')?['shortPassing','longPassing','dribbling','positioning','stamina','agility','tackling','speed']:['speed','acceleration','dribbling','crossing','finishing','shortPassing','agility','weakFoot']
   const avg=keys.reduce((sum,key)=>sum+(skills[key]||40),0)/keys.length
-  return Math.max(40,Math.min(99,Math.round(50+(avg-35)*0.5)))
+  const raw=avg<=55?50+(avg-35)*0.5:60+(avg-55)*0.975
+  return Math.max(40,Math.min(99,Math.round(raw)))
 }
 export function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?:boolean}) {
   const [primary,secondary]=kitColors[club]||['#a98a52','#f1e7d0']
