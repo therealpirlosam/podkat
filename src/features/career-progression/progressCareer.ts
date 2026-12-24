@@ -15,6 +15,7 @@ export type PromotionProgress = {
   nextStage: SquadStage | null
   requirements: { label: string; current: number; target: number; met: boolean }[]
   ready: boolean
+  playedLastMatch: boolean
 }
 
 const stages: SquadStage[] = ['Академия', 'Молодёжная команда', 'Резервная команда', 'Основной состав']
@@ -47,7 +48,7 @@ export function getPromotionProgress(input: PromotionInput): PromotionProgress {
   ].map(item => ({ ...item, met: item.current >= item.target }))
 
   const ready = requirements.every(item => item.met) && input.playedLastMatch
-  return { currentStage, nextStage, requirements, ready }
+  return { currentStage, nextStage, requirements, ready, playedLastMatch: input.playedLastMatch }
 }
 
 export function evaluatePromotion(input: PromotionInput): { from: SquadStage; to: SquadStage } | null {
