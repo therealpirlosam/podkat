@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -21,5 +21,24 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Download backstory photos into the site
+        run: |
+          mkdir -p public/assets
+          curl --fail --location --retry 3 'https://images.pexels.com/photos/4933849/pexels-photo-4933849.jpeg?auto=compress&cs=tinysrgb&w=1200' -o public/assets/origin-01.jpg
+          curl --fail --location --retry 3 'https://images.pexels.com/photos/9040075/pexels-photo-9040075.png?auto=compress&cs=tinysrgb&w=1200' -o public/assets/origin-02.png
+          curl --fail --location --retry 3 'https://images.pexels.com/photos/17791559/pexels-photo-17791559.jpeg?auto=compress&cs=tinysrgb&w=1200' -o public/assets/origin-03.jpg
+          curl --fail --location --retry 3 'https://images.pexels.com/photos/37926436/pexels-photo-37926436/free-photo-of-young-soccer-players-practicing-on-sunny-field.jpeg?auto=compress&cs=tinysrgb&w=1200' -o public/assets/origin-04.jpg
+          curl --fail --location --retry 3 'https://images.pexels.com/photos/8033809/pexels-photo-8033809.jpeg?auto=compress&cs=tinysrgb&w=1200' -o public/assets/origin-05.jpg
+          curl --fail --location --retry 3 'https://images.pexels.com/photos/37980267/pexels-photo-37980267/free-photo-of-teenager-playing-soccer-on-sunny-field.jpeg?auto=compress&cs=tinysrgb&w=1200' -o public/assets/origin-06.jpg
+      - name: Commit local backstory photos
+        if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/assets/origin-01.jpg public/assets/origin-02.png public/assets/origin-03.jpg public/assets/origin-04.jpg public/assets/origin-05.jpg public/assets/origin-06.jpg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add local backstory photos'
+            git push
+          fi
       - name: Type check and production build
         run: npm run build
