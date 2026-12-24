@@ -31,6 +31,7 @@ export type MatchSimulationInput = {
   ovr: number
   form: number
   morale: number
+  coachTrust: number
   traits: string[]
   squad: string
   skills: Record<string, number>
@@ -89,9 +90,11 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
 
   const isGoalkeeper = input.position === 'Вратарь'
-  const starterChance = clamp(0.68 + (input.ovr - 55) * 0.025 + (input.form - 60) * 0.004 + (input.squad === 'Академия' ? -0.08 : 0.05), 0.28, 0.96)
+  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (input.squad === 'Академия' ? -0.06 : 0.04), 0.22, 0.94)
   const played = Math.random() < starterChance
-  const minutesPlayed = played ? Math.round(randomBetween(28, 90)) : 0
+  const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012, 0.12, 0.92)
+  const startsMatch = played && Math.random() < starterRoleChance
+  const minutesPlayed = !played ? 0 : Math.round(startsMatch ? randomBetween(55, 90) : randomBetween(12, 38))
   const timeFactor = minutesPlayed / 90
   const hasTrait = (trait: string) => input.traits.includes(trait)
 
