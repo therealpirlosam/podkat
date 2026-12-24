@@ -200,7 +200,7 @@ export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(d
   const cityList=useMemo(()=>draft.nationality?cities[draft.nationality]||[]:[],[draft.nationality])
   const skills=useMemo(()=>createSkills(draft),[draft])
   const ovr=useMemo(()=>Math.max(50,Math.min(60,calculateOvr(skills,draft.position))),[skills,draft.position])
-  useEffect(()=>{if(screen==='wizard'){const hasProgress=!!(draft.firstName.trim()||draft.lastName.trim()||draft.nationality||draft.city||draft.club||draft.origin||draft.traits.some(Boolean)||step>1);if(hasProgress){localStorage.setItem(DRAFT_KEY,JSON.stringify({...draft,step}));setHasDraft(true)}else{localStorage.removeItem(DRAFT_KEY);setHasDraft(false)}}},[draft,step,screen])
+  useEffect(()=>{if(screen==='wizard'){const hasProgress=!!(draft.firstName.trim()||draft.lastName.trim()||draft.nationality||draft.city||draft.position||draft.foot||draft.club||draft.origin||draft.traits.some(Boolean)||step>1);if(hasProgress){localStorage.setItem(DRAFT_KEY,JSON.stringify({...draft,step}));setHasDraft(true)}else{localStorage.removeItem(DRAFT_KEY);setHasDraft(false)}}},[draft,step,screen])
   const update=<K extends keyof PlayerDraft>(key:K,value:PlayerDraft[K])=>setDraft(old=>({...old,[key]:value}))
   const randomize=()=>{
     const country=rand(countries)
