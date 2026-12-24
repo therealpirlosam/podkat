@@ -120,12 +120,6 @@ const avatarOptions = {
   facialHair:['Без бороды','Лёгкая щетина','Короткая борода','Усы'],
   body:['Стройное','Атлетичное','Мощное']
 }
-const kitColors: Record<string,[string,string]> = {
-  'Зенит':['#54a9df','#f2f5f8'],'Краснодар':['#151515','#e7e0ce'],'Спартак':['#c92b35','#f4f0e9'],
-  'Динамо':['#1786d0','#f4f4f4'],'Локомотив':['#168b50','#e9eee8'],'ЦСКА':['#c72f3c','#234d91'],
-  'Ростов':['#2878b9','#e8d8a8'],'Рубин':['#8e1e35','#e9e2d5'],'Крылья Советов':['#2b8a52','#f1f1e8'],
-  'Акрон':['#c22d34','#ece7dc']
-}
 
 function blankDraft(): PlayerDraft {
   return {firstName:'',lastName:'',nationality:'',city:'',position:'',foot:'',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{},seed:Math.floor(Math.random()*1_000_000_000)}
