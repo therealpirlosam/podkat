@@ -89,9 +89,10 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
 
   const isGoalkeeper = input.position === 'Вратарь'
   const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025), 0.22, 0.94)
-  const played = Math.random() < starterChance
+  const competitionAdjustment = ((input.competitionRank ?? 2) - 2) * -0.035
+  const played = Math.random() < clamp(starterChance + competitionAdjustment, 0.15, 0.96)
   const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012, 0.12, 0.92)
-  const startsMatch = played && Math.random() < starterRoleChance
+  const startsMatch = played && Math.random() < clamp(starterRoleChance + competitionAdjustment * 1.4, 0.1, 0.95)
   const minutesPlayed = !played ? 0 : Math.round(startsMatch ? randomBetween(55, 90) : randomBetween(12, 38))
   const timeFactor = minutesPlayed / 90
   const hasTrait = (trait: string) => input.traits.includes(trait)
