@@ -75,8 +75,9 @@ export default function Avatar3D({value,club,large=false}:Props) {
         <path d="M164 285 Q180 291 196 285" fill="none" stroke={shadowSkin} strokeWidth="2" opacity=".45"/>
         {/* facial hair */}
         {showStubble&&<path d="M110 239 Q180 280 250 239 L246 272 Q180 314 114 272Z" fill={hair} opacity=".28"/>}
-        {showBeard&&<><path d="M105 218 Q108 282 148 311 Q180 337 212 311 Q252 282 255 218 Q246 262 220 269 Q180 286 140 269 Q114 260 105 218Z" fill="url(#hair-grad)"/><path d="M124 258 Q180 288 236 258" fill="none" stroke="#ffffff" strokeOpacity=".08" strokeWidth="4"/></>}
+        {showBeard&&<><path d="M108 258 Q116 298 149 319 Q180 337 211 319 Q244 298 252 258 Q232 289 210 291 Q180 301 150 291 Q128 289 108 258Z" fill="url(#hair-grad)"/><path d="M124 258 Q180 288 236 258" fill="none" stroke="#ffffff" strokeOpacity=".08" strokeWidth="4"/></>}
         {showMoustache&&<><path d="M153 254 Q165 246 178 254 Q171 267 158 263Z M182 254 Q195 246 207 254 Q202 267 188 263Z" fill="url(#hair-grad)"/></>}
+        <path d="M157 267 Q169 260 180 265 Q191 260 203 267 Q194 281 180 280 Q166 281 157 267Z" fill="url(#lip-grad)"/><path d="M162 268 Q180 272 198 268" fill="none" stroke="#e1a18c" strokeWidth="2" opacity=".65"/>
         {/* hair styles */}
         {value.hair==='Бритая'&&<path d="M99 143 Q94 78 180 70 Q266 78 261 143 Q246 115 220 111 Q180 102 140 111 Q114 115 99 143Z" fill={hair} opacity=".62"/>}
         {value.hair==='Короткая'&&<><path d="M94 157 Q82 91 127 69 Q180 39 233 69 Q278 91 266 157 Q249 123 223 116 Q180 104 137 116 Q111 123 94 157Z" fill="url(#hair-grad)"/><path d="M112 125 Q145 103 180 108 Q218 103 248 125" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
