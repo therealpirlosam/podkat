@@ -33,7 +33,7 @@ function App(){
  const [form,setForm]=useState({firstName:'Александр',lastName:'Волков',city:'Калуга',position:'Нападающий' as Position,foot:'Правая',origin:'Парень из деревни' as Origin,club:'Спартак',traits:['Командный диспетчер','Командный игрок','Несгибаемый'] as [string,string,string]})
  useEffect(()=>{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)},[career])
  const ovr=useMemo(()=>career?average(career.stats):0,[career])
- const setField=(key:keyof typeof form,value:string)=>setForm(old=>({...old,[key]:value}))
+ const setField = <K extends keyof typeof form,>(key:K,value:(typeof form)[K])=>setForm(old=>({...old,[key]:value}))
  const create=()=>{
   if(!form.firstName.trim()||!form.lastName.trim()){setNotice('Укажи имя и фамилию футболиста');return}
   const s:Stats={speed:43,shooting:39,passing:40,dribbling:42,defending:30,physical:44,tactical:37}
