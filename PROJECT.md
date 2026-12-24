@@ -478,3 +478,12 @@
 - По результатам GitHub Actions для прототипа обнаружена ошибка TypeScript: `src/App.tsx(81,402): error TS2345: Argument of type 'string' is not assignable to parameter of type 'Position'.` Причина — значение HTML select не было явно приведено к типу Position.
 - Исправлено явным приведением значения выбора позиции к `Position`; commit: `ec30aca0b4e59843fddc287bd1ba6f9de7d27da9`.
 - Новая проверка сборки для исправленного коммита ожидает выполнения. Пока нельзя считать production-сборку успешной.
+
+### 2026-12-24 — Пользователь запросил способ посмотреть прототип
+
+- Пользователь спросил, можно ли открыть и посмотреть текущую версию игры.
+- Проверены последние GitHub Actions: сборки для коммитов `ec30aca0b4e59843fddc287bd1ba6f9de7d27da9` и последующего journal-коммита `378e0796488c944df15cfbae218cd05737da9736` завершились успешно. Значит TypeScript и production build проходят.
+- Проверено: существующий workflow `build.yml` только проверяет сборку и не публикует сайт. URL GitHub Pages пока не подтверждён как доступный.
+- Добавлен отдельный workflow `.github/workflows/deploy.yml` для сборки и публикации `dist` на GitHub Pages при push в main и вручную; commit: `2e18c4d58f46ed0929e4a61bfe74119b7c843b67`.
+- Для первой публикации может потребоваться включить GitHub Pages и выбрать источник GitHub Actions в настройках репозитория Settings → Pages → Build and deployment → Source. После настройки дождаться выполнения workflow Deploy Podkat to GitHub Pages и использовать опубликованный URL `https://therealpirlosam.github.io/podkat/`.
+- Следующий шаг: проверить запуск deployment workflow и при необходимости помочь пользователю включить GitHub Pages в настройках.
