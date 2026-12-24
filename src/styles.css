@@ -109,3 +109,21 @@
   .match-scoreline small { font-size: 10px; }
   .match-personal { gap: 8px 14px; }
 }
+
+
+/* Match timeline */
+.match-timeline{margin-top:20px;padding-top:16px;border-top:1px solid rgba(140,150,150,.18)}
+.timeline-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#d0b779;font-size:9px;letter-spacing:.13em}
+.timeline-heading span{color:var(--muted,#92999b);font-size:8px}
+.timeline-event{display:grid;grid-template-columns:38px 24px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid rgba(140,150,150,.09)}
+.timeline-event>time{color:#d0b779;font-size:11px;font-variant-numeric:tabular-nums;font-weight:800}
+.timeline-mark{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#ffffff0b;color:#d5c59f;font-size:12px}
+.timeline-event.goal .timeline-mark{background:#a4b86a22;color:#b9d47a}
+.timeline-event.yellow-card .timeline-mark{color:#e5c34d}
+.timeline-event.save .timeline-mark{color:#8fb6c8}
+.timeline-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.timeline-copy b{font-size:11px;color:var(--text,#eee9df)}
+.timeline-copy small{font-size:9px;line-height:1.45;color:var(--muted,#92999b)}
+.timeline-score{font-size:11px;font-variant-numeric:tabular-nums;color:#d8c99e}
+.timeline-event.whistle .timeline-copy b{color:#b4a98e}
+@media(max-width:600px){.timeline-event{grid-template-columns:31px 21px minmax(0,1fr) auto;gap:7px;padding:9px 3px}.timeline-copy b{font-size:10px}.timeline-copy small{font-size:8px}.timeline-mark{width:20px;height:20px}}
