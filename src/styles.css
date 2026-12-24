@@ -54,3 +54,14 @@
 /* Career choice buttons: target elements directly, including unselected React buttons without a state class */
 .origin-choices button[type="button"],.trait-options button[type="button"]{appearance:none;-webkit-appearance:none;background:#171411!important;background-color:#171411!important;background-image:none!important;color:#eee9df!important;-webkit-text-fill-color:#eee9df!important}
 .origin-choices button[type="button"].selected,.trait-options button[type="button"].selected{background:#2b2418!important;background-color:#2b2418!important;color:#eee9df!important;-webkit-text-fill-color:#eee9df!important}
+
+
+/* Stable typography and sizing for every choice-card state */
+.origin-choices .origin-choice,.trait-options .trait-option{font-family:inherit;font-size:inherit;font-weight:400;line-height:normal;letter-spacing:normal;text-align:left;text-transform:none}
+.origin-choices .origin-choice .origin-copy b,.trait-options .trait-option>b{font-family:inherit;font-size:12px;font-weight:800;line-height:1.25;letter-spacing:0}
+.origin-choices .origin-choice .origin-copy span,.trait-options .trait-option>span{font-family:inherit;font-size:9px;font-weight:400;line-height:1.5;letter-spacing:0}
+.origin-choices .origin-choice.selected,.origin-choices .origin-choice:not(.selected),.trait-options .trait-option.selected,.trait-options .trait-option:not(.selected){font-family:inherit}
+.avatar-3d{display:flex;align-items:flex-end;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#c7a45d22,transparent 70%)}
+.avatar-3d svg{display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
+.avatar-large.avatar-3d{height:235px;min-height:235px}
+@media(max-width:680px){.origin-choices .origin-choice .origin-copy b{font-size:11px}.origin-choices .origin-choice .origin-copy span{font-size:8px}.trait-options .trait-option>b{font-size:10px}.trait-options .trait-option>span{font-size:8px}}
