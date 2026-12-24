@@ -37,15 +37,11 @@ export type MatchSimulationInput = {
   skills: Record<string, number>
 }
 
-const youthOpponents = [
-  'Академия «Смена»',
-  'Молодёжка «Север»',
-  'ФК «Вектор» U-19',
-  'Академия «Олимп»',
-  'Молодёжная команда «Вымпел»',
-  'ФК «Метеор» U-19',
-  'Академия «Старт»',
-  'Молодёжка «Зенит-Регион»'
+const opponentsByTier = [
+  ['Академия «Смена»', 'Молодёжка «Север»', 'ФК «Вектор» U-19', 'Академия «Олимп»', 'Молодёжная команда «Вымпел»', 'ФК «Метеор» U-19', 'Академия «Старт»', 'Молодёжка «Зенит-Регион»'],
+  ['ФК «Спектр» U-19', 'Академия «Восток»', 'Молодёжка «Горизонт»', 'ФК «Импульс» U-19'],
+  ['ФК «Сатурн-2»', 'Резерв «Вектор»', 'ФК «Маяк»', 'Резерв «Олимп»'],
+  ['ФК «Северный»', 'ФК «Динамо-Регион»', 'ФК «Торпедо-Волга»', 'ФК «Металлург»']
 ]
 const teammates = ['Артём Соколов', 'Максим Волков', 'Даниил Орлов', 'Егор Миронов', 'Кирилл Фомин']
 const opponents = ['Алексей Громов', 'Матвей Крылов', 'Роман Белов', 'Илья Захаров', 'Никита Павлов']
@@ -75,10 +71,12 @@ function shuffledIndexes(length: number): number[] {
 }
 
 export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
-  const opponent = youthOpponents[(input.week - 1) % youthOpponents.length]
-  const opponentStrength = Math.round(randomBetween(52, 67))
+  const squadTier = input.squad === 'Основной состав' ? 3 : input.squad === 'Резервная команда' ? 2 : input.squad === 'Молодёжная команда' ? 1 : 0
+  const opponentPool = opponentsByTier[squadTier]
+  const opponent = opponentPool[(input.week - 1) % opponentPool.length]
+  const opponentStrength = Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
   const playerContribution = (input.ovr - 50) * 0.32 + (input.form - 60) * 0.07 + (input.morale - 60) * 0.035
-  const teamStrength = clamp(56 + playerContribution + (input.squad === 'Молодёжная команда' ? 1.5 : 0), 48, 72)
+  const teamStrength = clamp(56 + playerContribution + squadTier * 1.5, 48, 78)
   const strengthDifference = teamStrength - opponentStrength
   const expectedFor = clamp(1.25 + strengthDifference * 0.045, 0.35, 2.45)
   const expectedAgainst = clamp(1.3 - strengthDifference * 0.035, 0.35, 2.35)
@@ -90,7 +88,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
 
   const isGoalkeeper = input.position === 'Вратарь'
-  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (input.squad === 'Академия' ? -0.06 : 0.04), 0.22, 0.94)
+  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025), 0.22, 0.94)
   const played = Math.random() < starterChance
   const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012, 0.12, 0.92)
   const startsMatch = played && Math.random() < starterRoleChance
