@@ -1,14 +1,14 @@
 export type PlayerPosition =
   | 'goalkeeper'
   | 'centre-back'
-  | 'full-back'
+  | 'left-back'\n  | 'right-back'
   | 'defensive-midfielder'
   | 'central-midfielder'
   | 'attacking-midfielder'
   | 'winger'
   | 'striker'
 
-export type PreferredFoot = 'right' | 'left' | 'both'
+export type PreferredFoot = 'right' | 'left'
 
 export type PlayerOriginId =
   | 'football-family'
