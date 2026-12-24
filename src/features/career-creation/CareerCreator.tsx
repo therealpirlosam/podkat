@@ -140,7 +140,7 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   if(d.position.includes('вингер')){bump('speed',6);bump('acceleration',6);bump('dribbling',5);bump('crossing',3)}
   if(d.position.includes('полузащитник')){bump('shortPassing',6);bump('longPassing',4);bump('positioning',4)}
   if(d.position.includes('защитник')){bump('tackling',8);bump('marking',7);bump('heading',4);bump('strength',3)}
-  if(d.position==='Вратарь'){GOALKEEPER_SKILLS.forEach(([key])=>values[key]=39+Math.floor(Math.random()*17))}
+  if(d.position==='Вратарь'){GOALKEEPER_SKILLS.forEach(([key],i)=>values[key]=35+((seed+i*5)%16))}
   if(d.traits.includes('Командный диспетчер'))bump('shortPassing',3)
   if(d.traits.includes('Индивидуалист')){bump('dribbling',3);bump('shortPassing',-2)}
   if(d.traits.includes('Хладнокровный завершитель'))bump('finishing',3)
@@ -153,7 +153,7 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   if(d.traits.includes('Вспыльчивый')){bump('strength',2);bump('tackling',1)}
   if(d.traits.includes('Самоуверенный')){bump('shooting',2);bump('dribbling',1)}
   if(d.traits.includes('Несгибаемый')){bump('stamina',2);bump('strength',1)}
-  values.weakFoot = Math.max(20,Math.min(45,values.weakFoot||30))
+  values.weakFoot = 20+(seed%21)
   return values
 }
 export function calculateOvr(skills:Record<string,number>,position:Position|''):number {
@@ -192,7 +192,7 @@ export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(d
     const country=rand(countries)
     const n=names[country]
     const next:PlayerDraft={firstName:rand(n.first),lastName:rand(n.last),nationality:country,city:rand(cities[country]),position:rand(positions),foot:rand(['Правая','Левая'] as const),club:rand(clubs),origin:rand(origins).name,traits:traitGroups.map(group=>group.items[Math.floor(Math.random()*group.items.length)][0]) as [string,string,string],avatar:{hair:rand(avatarOptions.hair),hairColor:rand(avatarOptions.hairColor),skin:rand(avatarOptions.skin),face:rand(avatarOptions.face),facialHair:rand(avatarOptions.facialHair),body:rand(avatarOptions.body)},skills:{}}
-    setDraft(next);setMessage('Сгенерирован новый футболист. Можно изменить любые данные вручную.')
+    setDraft(next);setCitySearch(next.city);setMessage('Сгенерирован новый футболист. Можно изменить любые данные вручную.')
   }
   const startFresh=()=>{
     if(hasDraft&&!window.confirm('Ты действительно хочешь начать заново? Все данные незавершённой карьеры будут потеряны.'))return
