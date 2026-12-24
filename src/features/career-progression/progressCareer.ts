@@ -31,7 +31,7 @@ export function getPromotionProgress(input: PromotionInput): PromotionProgress {
   const index = squadStageIndex(input.squad)
   const currentStage = stages[index]
   const nextStage = stages[index + 1] ?? null
-  if (!nextStage) return { currentStage, nextStage: null, requirements: [], ready: false }
+  if (!nextStage) return { currentStage, nextStage: null, requirements: [], ready: false, playedLastMatch: input.playedLastMatch }
 
   const thresholds = [
     { age: 16, ovr: 55, trust: 62, appearances: 3, form: 55 },
