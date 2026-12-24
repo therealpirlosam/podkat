@@ -33,6 +33,7 @@ export type PlayerDraft = {
   traits: [string, string, string]
   avatar: AvatarOptions
   skills: Record<string, number>
+  seed: number
 }
 
 const DRAFT_KEY = 'podkat-career-creator-draft-v2'
@@ -122,12 +123,12 @@ const kitColors: Record<string,[string,string]> = {
 }
 
 function blankDraft(): PlayerDraft {
-  return {firstName:'',lastName:'',nationality:'',city:'',position:'',foot:'',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{}}
+  return {firstName:'',lastName:'',nationality:'',city:'',position:'',foot:'',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{},seed:Math.floor(Math.random()*1_000_000_000)}
 }
 function rand<T>(items: readonly T[]): T { return items[Math.floor(Math.random()*items.length)] }
 function createSkills(d: PlayerDraft): Record<string,number> {
   const values: Record<string,number> = {}
-  const seed=[d.firstName,d.lastName,d.nationality,d.city,d.position,d.origin].join('|').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)
+  const seed=d.seed||[d.nationality,d.position,d.origin].join('|').split('').reduce((sum,ch)=>sum+ch.charCodeAt(0),0)
   FIELD_SKILLS.forEach(([key],i)=>values[key]=35+((seed+i*7)%21))
   GOALKEEPER_SKILLS.forEach(([key],i)=>values[key]=35+((seed+i*5)%16))
   const bump=(key:string,n:number)=>values[key]=Math.max(20,Math.min(85,(values[key]||40)+n))
@@ -205,7 +206,7 @@ export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(d
   const randomize=()=>{
     const country=rand(countries)
     const n=names[country]
-    const next:PlayerDraft={firstName:rand(n.first),lastName:rand(n.last),nationality:country,city:rand(cities[country]),position:rand(positions),foot:rand(['Правая','Левая'] as const),club:rand(clubs),origin:rand(origins).name,traits:traitGroups.map(group=>group.items[Math.floor(Math.random()*group.items.length)][0]) as [string,string,string],avatar:{hair:rand(avatarOptions.hair),hairColor:rand(avatarOptions.hairColor),skin:rand(avatarOptions.skin),face:rand(avatarOptions.face),facialHair:rand(avatarOptions.facialHair),body:rand(avatarOptions.body)},skills:{}}
+    const next:PlayerDraft={firstName:rand(n.first),lastName:rand(n.last),nationality:country,city:rand(cities[country]),position:rand(positions),foot:rand(['Правая','Левая'] as const),club:rand(clubs),origin:rand(origins).name,traits:traitGroups.map(group=>group.items[Math.floor(Math.random()*group.items.length)][0]) as [string,string,string],avatar:{hair:rand(avatarOptions.hair),hairColor:rand(avatarOptions.hairColor),skin:rand(avatarOptions.skin),face:rand(avatarOptions.face),facialHair:rand(avatarOptions.facialHair),body:rand(avatarOptions.body)},skills:{},seed:Math.floor(Math.random()*1_000_000_000)}
     setDraft(next);setCitySearch(next.city);setMessage('Сгенерирован новый футболист. Можно изменить любые данные вручную.')
   }
   const startFresh=()=>{
