@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import Avatar3D from './Avatar3D'
 
 export type Position =
   | 'Вратарь'
@@ -182,18 +183,7 @@ export function calculateOvr(skills:Record<string,number>,position:Position|''):
   return Math.max(40,Math.min(99,Math.round(raw)))
 }
 export function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?:boolean}) {
-  const [primary,secondary]=kitColors[club]||['#a98a52','#f1e7d0']
-  const skin={Светлый:'#e4c3a6',Средний:'#c99570',Смуглый:'#986747',Тёмный:'#68432f'}[value.skin]
-  const hair={Тёмный:'#24201d',Русый:'#82613d',Светлый:'#c5a36d',Рыжий:'#9b4e2d'}[value.hairColor]
-  return <div className={large?'avatar-art avatar-large':'avatar-art'} style={{'--kit':primary,'--kit2':secondary,'--skin':skin,'--hair':hair} as CSSProperties}>
-    <div className={'avatar-body '+value.body.toLowerCase().replace(' ','-')}></div>
-    <div className="avatar-neck"></div><div className={'avatar-head face-'+value.face.toLowerCase().replaceAll(' ','-')}>
-      <div className={'avatar-hair hair-'+value.hair.toLowerCase().replaceAll(' ','-')}></div>
-      <i className="eye left"></i><i className="eye right"></i><i className="nose"></i><i className="mouth"></i>
-      {value.facialHair!=='Без бороды'&&<div className={'avatar-beard beard-'+value.facialHair.toLowerCase().replaceAll(' ','-')}></div>}
-    </div>
-    <span className="avatar-number">16</span>
-  </div>
+  return <Avatar3D value={value} club={club} large={large}/>
 }
 
 export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(draft:PlayerDraft)=>void;onStartOver?:()=>void}) {
