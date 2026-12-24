@@ -124,13 +124,12 @@ const traitImpacts: Record<string,{outfield:string;goalkeeper:string}> = {
 }
 
 const originPhotos = [
-  // Curated Pexels photos matched to each backstory; direct CDN avoids the unavailable Unsplash host.
-  'https://images.pexels.com/photos/4933849/pexels-photo-4933849.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/9040075/pexels-photo-9040075.png?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/17791559/pexels-photo-17791559.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/37926436/pexels-photo-37926436/free-photo-of-young-soccer-players-practicing-on-sunny-field.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/8033809/pexels-photo-8033809.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/37980267/pexels-photo-37980267/free-photo-of-teenager-playing-soccer-on-sunny-field.jpeg?auto=compress&cs=tinysrgb&w=1200'
+  '/podkat/assets/origin-01.jpg',
+  '/podkat/assets/origin-02.png',
+  '/podkat/assets/origin-03.jpg',
+  '/podkat/assets/origin-04.jpg',
+  '/podkat/assets/origin-05.jpg',
+  '/podkat/assets/origin-06.jpg'
 ]
 const CAREER_ART_SPRITE = '/podkat/assets/career-art.svg'
 const traitImages: Record<string,string> = {"Командный диспетчер":"dispatcher","Индивидуалист":"solo","Хладнокровный завершитель":"finisher","Авантюрист":"risk","Лидер":"leader","Командный игрок":"team","Душа раздевалки":"locker","Одиночка":"lone","Хладнокровный":"calm","Вспыльчивый":"fire","Самоуверенный":"confidence","Несгибаемый":"resilience"}
