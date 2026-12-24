@@ -231,3 +231,14 @@
 - Пользователь спросил, какой способ внедрения базы данных футболистов будет самым простым.
 - Требуется дать практическую рекомендацию с учётом текущего React + TypeScript + Vite прототипа, будущих закрытых онлайн-комнат и выбранного направления Wikidata + собственная база «Подката».
 - Пока не выбраны конкретная СУБД, хостинг базы и способ импорта данных; никаких изменений кода/инфраструктуры этим сообщением не сделано.
+
+
+### 2026-12-24 — Подготовка аудита полноты Wikidata
+
+- Пользователь подтвердил переход к следующему шагу коротким сообщением «Давай»: проверить, насколько Wikidata покрывает клубную карьеру известных футболистов, прежде чем выбирать окончательную базу и подключать хранилище.
+- Повторно проверены актуальные официальные материалы: Wikidata предоставляет SPARQL API; документация указывает новый endpoint QLever `https://query-next.wikidata.org/sparql`, при этом старый endpoint будет поддерживаться только до июня 2027 года. Источники: https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API и https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service
+- Проверена актуальная стоимость Supabase: Free — $0, 500 MB Postgres, до двух активных бесплатных проектов; бесплатный проект может приостанавливаться после недели низкой активности. Источник: https://supabase.com/pricing и https://supabase.com/kb/faqs/platform/free-postgres-for-side-projects
+- В репозиторий добавлен файл `docs/wikidata-audit.sparql` (commit `6610bf2a7d3c3d7cc82ac69fd6e8f1001c633043`). Запрос проверяет 20 известных игроков по Wikidata property P54 (member of sports team), считает число связанных команд и выводит список названий; устаревшие deprecated statements исключаются.
+- Выборка: Lionel Messi, Cristiano Ronaldo, Zlatan Ibrahimović, Sergio Ramos, Karim Benzema, Neymar, Luis Suárez, Mohamed Salah, Kylian Mbappé, Erling Haaland, Toni Kroos, Luka Modrić, Ronaldinho, Gerard Piqué, Wayne Rooney, Steven Gerrard, Andrés Iniesta, Sergio Busquets, Ángel Di María и Andrea Pirlo.
+- Выполнить SPARQL-запрос напрямую из текущей среды не удалось: веб-доступ к endpoint и DNS в контейнере недоступны. Поэтому фактические количества клубов и покрытие выборки пока НЕ измерены; не делать выводов о полноте по одному лишь наличию запросного файла.
+- Следующий шаг: открыть запрос из `docs/wikidata-audit.sparql` в интерфейсе https://query.wikidata.org/, получить результат и оценить, сколько игроков имеют достаточно полную карьеру. Только после результата решать, импортировать ли данные в Supabase или начать с локального каталога/JSON для прототипа.
