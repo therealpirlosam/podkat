@@ -124,6 +124,14 @@ const avatarOptions = {
 function blankDraft(): PlayerDraft {
   return {firstName:'',lastName:'',nationality:'',city:'',position:'',foot:'',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{},seed:Math.floor(Math.random()*1_000_000_000)}
 }
+
+function loadDraft(): PlayerDraft {
+  try {
+    const saved=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')
+    if(!saved)return blankDraft()
+    return {...blankDraft(),...saved,avatar:{...defaultAvatar,...saved.avatar,hair:saved.avatar?.hair==='Ёжик'?'Короткая':saved.avatar?.hair||defaultAvatar.hair,body:'Атлетичное'}}
+  } catch { return blankDraft() }
+}
 function rand<T>(items: readonly T[]): T { return items[Math.floor(Math.random()*items.length)] }
 function createSkills(d: PlayerDraft): Record<string,number> {
   const values: Record<string,number> = {}
@@ -181,7 +189,7 @@ export function Avatar({value,club,large=false}:{value:AvatarOptions;club:string
 }
 
 export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(draft:PlayerDraft)=>void;onStartOver?:()=>void}) {
-  const [draft,setDraft]=useState<PlayerDraft>(()=>{try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')||blankDraft()}catch{return blankDraft()}})
+  const [draft,setDraft]=useState<PlayerDraft>(()=>loadDraft())
   const [step,setStep]=useState(()=>{try{return Number(JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}').step)||1}catch{return 1}})
   const [screen,setScreen]=useState<'landing'|'wizard'>('landing')
   const [message,setMessage]=useState('')
