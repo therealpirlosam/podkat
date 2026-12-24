@@ -19,6 +19,8 @@ export default function Avatar3D({value,club,large=false}:Props) {
   const hair=hairTones[value.hairColor]||hairTones['Тёмный']
   const [kit,trim]=kits[club]||['#a98a52','#f1e7d0']
   const faceScale=value.face==='Узкое'?.91:value.face==='Широкое'?1.09:1
+  const hairStyle=value.hair==='Ёжик'?'Короткая':value.hair
+  const stubbleDots=[[119,250],[126,259],[134,266],[143,270],[151,274],[121,265],[130,275],[141,280],[150,283],[210,274],[219,270],[228,266],[237,259],[241,250],[230,275],[219,280],[210,283],[200,288],[160,298],[169,302],[180,304],[191,302],[200,298],[154,291],[206,291]]
   const curlPoints=Array.from({length:17},(_,i)=>({x:91+i*11,y:92+(i%3)*5,r:9+(i%2)*2}))
   const showBeard=value.facialHair==='Короткая борода'
   const showStubble=value.facialHair==='Лёгкая щетина'
@@ -74,16 +76,16 @@ export default function Avatar3D({value,club,large=false}:Props) {
         <path d="M162 268 Q180 272 198 268" fill="none" stroke="#e1a18c" strokeWidth="2" opacity=".65"/>
         <path d="M164 285 Q180 291 196 285" fill="none" stroke={shadowSkin} strokeWidth="2" opacity=".45"/>
         {/* facial hair */}
-        {showStubble&&<path d="M110 239 Q180 280 250 239 L246 272 Q180 314 114 272Z" fill={hair} opacity=".28"/>}
-        {showBeard&&<><path d="M108 258 Q116 298 149 319 Q180 337 211 319 Q244 298 252 258 Q232 289 210 291 Q180 301 150 291 Q128 289 108 258Z" fill="url(#hair-grad)"/><path d="M124 258 Q180 288 236 258" fill="none" stroke="#ffffff" strokeOpacity=".08" strokeWidth="4"/></>}
-        {showMoustache&&<><path d="M153 254 Q165 246 178 254 Q171 267 158 263Z M182 254 Q195 246 207 254 Q202 267 188 263Z" fill="url(#hair-grad)"/></>}
+        {showStubble&&<g opacity=".62">{stubbleDots.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%4===0?1.8:1.25} fill={hair}/>)}</g>}
+        {showBeard&&<><path d="M111 245 Q116 271 136 283 Q151 293 164 294 Q180 300 196 294 Q209 293 224 283 Q244 271 249 245 Q251 282 228 307 Q207 328 180 331 Q153 328 132 307 Q109 282 111 245Z" fill="url(#hair-grad)"/><path d="M120 265 Q130 289 151 302 M240 265 Q230 289 209 302" fill="none" stroke="#ffffff" strokeOpacity=".13" strokeWidth="3" strokeLinecap="round"/><path d="M153 257 Q165 250 178 256 Q180 259 180 262 Q183 258 185 256 Q197 250 207 257 Q201 269 188 267 Q183 265 180 262 Q177 265 172 267 Q159 269 153 257Z" fill="url(#hair-grad)"/></>}
+        {showMoustache&&<path d="M155 257 Q165 249 178 256 Q180 258 180 261 Q183 258 185 256 Q197 249 205 257 Q199 267 188 266 Q183 264 180 261 Q177 264 172 266 Q161 267 155 257Z" fill="url(#hair-grad)"/>}
         <path d="M157 267 Q169 260 180 265 Q191 260 203 267 Q194 281 180 280 Q166 281 157 267Z" fill="url(#lip-grad)"/><path d="M162 268 Q180 272 198 268" fill="none" stroke="#e1a18c" strokeWidth="2" opacity=".65"/>
         {/* hair styles */}
-        {value.hair==='Бритая'&&<path d="M99 143 Q94 78 180 70 Q266 78 261 143 Q246 115 220 111 Q180 102 140 111 Q114 115 99 143Z" fill={hair} opacity=".62"/>}
-        {value.hair==='Короткая'&&<><path d="M94 157 Q82 91 127 69 Q180 39 233 69 Q278 91 266 157 Q249 123 223 116 Q180 104 137 116 Q111 123 94 157Z" fill="url(#hair-grad)"/><path d="M112 125 Q145 103 180 108 Q218 103 248 125" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
-        {value.hair==='Ёжик'&&<><path d="M95 151 L91 117 L107 125 L108 91 L127 110 L140 76 L155 104 L174 66 L187 103 L207 73 L215 110 L240 88 L240 120 L265 111 L263 157 Q240 119 180 113 Q120 119 95 151Z" fill="url(#hair-grad)"/><path d="M113 119 Q180 91 248 119" fill="none" stroke="#ffffff" strokeOpacity=".12" strokeWidth="4"/></>}
-        {value.hair==='Средняя'&&<><path d="M91 177 Q79 105 117 72 Q156 36 212 52 Q273 67 272 151 L263 205 Q249 176 248 143 Q225 119 199 119 Q161 111 135 128 Q116 143 108 181Z" fill="url(#hair-grad)"/><path d="M111 128 Q128 97 164 93 Q192 87 213 102" fill="none" stroke="#ffffff" strokeOpacity=".12" strokeWidth="5"/></>}
-        {value.hair==='Кудри'&&<><path d="M91 155 Q82 91 128 67 Q180 36 232 67 Q278 91 269 155Z" fill={hair}/>{curlPoints.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={p.r} fill={hair} stroke="#ffffff" strokeOpacity=".08" strokeWidth="2"/>)}<path d="M102 130 Q180 78 258 130" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
+        {hairStyle==='Бритая'&&<path d="M99 143 Q94 78 180 70 Q266 78 261 143 Q246 115 220 111 Q180 102 140 111 Q114 115 99 143Z" fill={hair} opacity=".62"/>}
+        {hairStyle==='Короткая'&&<><path d="M94 157 Q82 91 127 69 Q180 39 233 69 Q278 91 266 157 Q249 123 223 116 Q180 104 137 116 Q111 123 94 157Z" fill="url(#hair-grad)"/><path d="M112 125 Q145 103 180 108 Q218 103 248 125" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
+        
+        {hairStyle==='Средняя'&&<><path d="M91 177 Q79 105 117 72 Q156 36 212 52 Q273 67 272 151 L263 205 Q249 176 248 143 Q225 119 199 119 Q161 111 135 128 Q116 143 108 181Z" fill="url(#hair-grad)"/><path d="M111 128 Q128 97 164 93 Q192 87 213 102" fill="none" stroke="#ffffff" strokeOpacity=".12" strokeWidth="5"/></>}
+        {hairStyle==='Кудри'&&<><path d="M91 155 Q82 91 128 67 Q180 36 232 67 Q278 91 269 155Z" fill={hair}/>{curlPoints.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={p.r} fill={hair} stroke="#ffffff" strokeOpacity=".08" strokeWidth="2"/>)}<path d="M102 130 Q180 78 258 130" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
       </g>
       {/* jersey details */}
       <path d="M64 382 Q180 405 296 382" fill="none" stroke={trim} strokeOpacity=".6" strokeWidth="4"/>
