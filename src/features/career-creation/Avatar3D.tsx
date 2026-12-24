@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import * as THREE from 'three'
 import type { AvatarOptions } from './CareerCreator'
 
@@ -179,7 +179,7 @@ export default function Avatar3D({value,club,large=false}:Props) {
     }
   },[value.hair,value.hairColor,value.skin,value.face,value.facialHair,value.body,club])
 
-  const rotate=(event:React.PointerEvent<HTMLDivElement>)=>{
+  const rotate=(event:PointerEvent<HTMLDivElement>)=>{
     if(!player.current||!renderer.current||!scene.current||!camera.current)return
     if(event.type==='pointerdown'){
       drag.current={x:event.clientX,rotation:player.current.rotation.y}
