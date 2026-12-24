@@ -65,3 +65,13 @@
 .avatar-3d svg{display:block;width:100%;height:100%;max-height:100%;object-fit:contain}
 .avatar-large.avatar-3d{height:235px;min-height:235px}
 @media(max-width:680px){.origin-choices .origin-choice .origin-copy b{font-size:11px}.origin-choices .origin-choice .origin-copy span{font-size:8px}.trait-options .trait-option>b{font-size:10px}.trait-options .trait-option>span{font-size:8px}}
+
+
+/* Country-aware searchable city picker */
+.city-field{position:relative;min-width:0}
+.city-picker{position:relative}
+.city-picker input{width:100%}
+.city-options{position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;max-height:230px;overflow-y:auto;padding:5px;border:1px solid #80683e;border-radius:4px;background:#15130f;box-shadow:0 14px 35px #000b}
+.city-options button{display:block;width:100%;padding:9px 10px;border:0;border-radius:2px;background:transparent;color:#e9e1d3;text-align:left;font:inherit;font-size:11px;cursor:pointer}
+.city-options button:hover,.city-options button[aria-selected="true"]{background:#332817;color:#e5c77d}
+.city-options>span{display:block;padding:10px;color:#a49b8d;font-size:10px}
