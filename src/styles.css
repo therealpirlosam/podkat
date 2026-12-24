@@ -127,3 +127,9 @@
 .timeline-score{font-size:11px;font-variant-numeric:tabular-nums;color:#d8c99e}
 .timeline-event.whistle .timeline-copy b{color:#b4a98e}
 @media(max-width:600px){.timeline-event{grid-template-columns:31px 21px minmax(0,1fr) auto;gap:7px;padding:9px 3px}.timeline-copy b{font-size:10px}.timeline-copy small{font-size:8px}.timeline-mark{width:20px;height:20px}}
+
+
+/* Coach trust and squad competition */
+.trust-meter{height:6px;margin:12px 0 7px;overflow:hidden;border-radius:20px;background:#ffffff12}
+.trust-meter i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#80643b,var(--lime));transition:width .35s ease}
+.trust-hint{display:block;color:var(--muted);font-size:9px;line-height:1.55}
