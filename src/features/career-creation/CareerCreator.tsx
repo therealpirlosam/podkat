@@ -124,13 +124,13 @@ const traitImpacts: Record<string,{outfield:string;goalkeeper:string}> = {
 }
 
 const originPhotos = [
-  // Pexels CDN: avoid Unsplash, whose image host is unavailable to many visitors in Russia.
-  'https://images.pexels.com/photos/37926436/pexels-photo-37926436.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/30584996/pexels-photo-30584996.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/30612732/pexels-photo-30612732.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/28887300/pexels-photo-28887300.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/29680573/pexels-photo-29680573.jpeg?auto=compress&cs=tinysrgb&w=1200',
-  'https://images.pexels.com/photos/38808209/pexels-photo-38808209.jpeg?auto=compress&cs=tinysrgb&w=1200'
+  // Curated Pexels photos matched to each backstory; direct CDN avoids the unavailable Unsplash host.
+  'https://images.pexels.com/photos/4933849/pexels-photo-4933849.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/9040075/pexels-photo-9040075.png?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/17791559/pexels-photo-17791559.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/37926436/pexels-photo-37926436/free-photo-of-young-soccer-players-practicing-on-sunny-field.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/8033809/pexels-photo-8033809.jpeg?auto=compress&cs=tinysrgb&w=1200',
+  'https://images.pexels.com/photos/37980267/pexels-photo-37980267/free-photo-of-teenager-playing-soccer-on-sunny-field.jpeg?auto=compress&cs=tinysrgb&w=1200'
 ]
 const CAREER_ART_SPRITE = '/podkat/assets/career-art.svg'
 const traitImages: Record<string,string> = {"Командный диспетчер":"dispatcher","Индивидуалист":"solo","Хладнокровный завершитель":"finisher","Авантюрист":"risk","Лидер":"leader","Командный игрок":"team","Душа раздевалки":"locker","Одиночка":"lone","Хладнокровный":"calm","Вспыльчивый":"fire","Самоуверенный":"confidence","Несгибаемый":"resilience"}
