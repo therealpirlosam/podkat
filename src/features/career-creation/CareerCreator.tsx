@@ -96,7 +96,7 @@ const origins = [
   {name:'Сын футбольной звезды',desc:'Футбол с детства, сильная школа и давление известной фамилии.'},
   {name:'Парень из деревни',desc:'Закалённый характер, выносливость и путь через труд.'},
   {name:'Уличный талант',desc:'Фантазия, дриблинг и импровизация, но меньше тактической школы.'},
-  {name:'Воспитанник академии',desc:'Системная подготовка, пас и понимание игры.'},
+  {name:'Выпускник академии',desc:'Системная подготовка, пас и понимание игры.'},
   {name:'Спортивная семья',desc:'Дисциплина, режим и физическая подготовка.'},
   {name:'Поздно обнаруженный талант',desc:'Необычные способности, которые ещё предстоит раскрыть.'}
 ]
@@ -134,7 +134,7 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   if(d.origin==='Парень из деревни'||d.origin==='Спортивная семья'){bump('stamina',9);bump('strength',7);bump('speed',4);bump('shortPassing',-3)}
   if(d.origin==='Сын футбольной звезды'){bump('shortPassing',7);bump('longPassing',4);bump('positioning',5);bump('dribbling',3)}
   if(d.origin==='Уличный талант'){bump('dribbling',10);bump('agility',7);bump('acceleration',4);bump('positioning',-5)}
-  if(d.origin==='Воспитанник академии'){bump('shortPassing',6);bump('longPassing',5);bump('positioning',7);bump('interceptions',3)}
+  if(d.origin==='Выпускник академии'){bump('shortPassing',6);bump('longPassing',5);bump('positioning',7);bump('interceptions',3)}
   if(d.origin==='Поздно обнаруженный талант'){bump('finishing',6);bump('strength',4);bump('shortPassing',-2)}
   if(d.position==='Центральный нападающий'){bump('finishing',7);bump('shooting',5);bump('speed',3)}
   if(d.position.includes('вингер')){bump('speed',6);bump('acceleration',6);bump('dribbling',5);bump('crossing',3)}
@@ -142,11 +142,17 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   if(d.position.includes('защитник')){bump('tackling',8);bump('marking',7);bump('heading',4);bump('strength',3)}
   if(d.position==='Вратарь'){GOALKEEPER_SKILLS.forEach(([key])=>values[key]=39+Math.floor(Math.random()*17))}
   if(d.traits.includes('Командный диспетчер'))bump('shortPassing',3)
-  if(d.traits.includes('Индивидуалист'))bump('dribbling',3)
+  if(d.traits.includes('Индивидуалист')){bump('dribbling',3);bump('shortPassing',-2)}
   if(d.traits.includes('Хладнокровный завершитель'))bump('finishing',3)
+  if(d.traits.includes('Авантюрист')){bump('dribbling',2);bump('crossing',2);bump('positioning',-2)}
   if(d.traits.includes('Командный игрок'))bump('shortPassing',2)
   if(d.traits.includes('Лидер'))bump('positioning',2)
-  if(d.traits.includes('Несгибаемый'))bump('stamina',2)
+  if(d.traits.includes('Душа раздевалки'))bump('stamina',1)
+  if(d.traits.includes('Одиночка')){bump('shooting',2);bump('shortPassing',-2)}
+  if(d.traits.includes('Хладнокровный')){bump('finishing',1);bump('positioning',2)}
+  if(d.traits.includes('Вспыльчивый')){bump('strength',2);bump('tackling',1)}
+  if(d.traits.includes('Самоуверенный')){bump('shooting',2);bump('dribbling',1)}
+  if(d.traits.includes('Несгибаемый')){bump('stamina',2);bump('strength',1)}
   values.weakFoot = Math.max(20,Math.min(45,values.weakFoot||30))
   return values
 }
