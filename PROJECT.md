@@ -1226,3 +1226,12 @@
 - Все три изображения опубликованы авторами на Unsplash и обозначены как бесплатные по Unsplash License. Ссылки на страницы: https://unsplash.com/photos/boy-playing-soccer-on-grass-field-UdQWvefOXJk ; https://unsplash.com/photos/children-playing-soccer-on-dirt-field-c2Kw0TLavpI ; https://unsplash.com/photos/soccer-player-on-field-at-night-MvIbJ1kIl2Q .
 - Техническое изменение в src/features/career-creation/CareerCreator.tsx: обновлены URL для индексов 0, 1 и 5 массива originPhotos. Тексты, бонусы, вёрстка, палитра и остальные фотографии не менялись.
 - Кодовый commit: efc9e9ae0e72f45e85e4ce16fd12dffeea583200. Build и Deploy после этого коммита требуется проверить; пользовательская визуальная оценка ещё не получена.
+
+
+### 2026-12-24 — Осветление фотографии «Поздно обнаруженный талант»
+
+- Пользователь уточнил, что новая фотография для истории №6 всё ещё слишком тёмная.
+- Заменён только шестой снимок на яркую дневную фотографию подростков, играющих в футбол на солнечном поле. Смысл карточки — молодой игрок, который получает возможность проявить себя, — сохраняется, но мрачная ночная атмосфера убрана.
+- Источник: Unsplash, SMKN 1 Gantar, страница https://unsplash.com/photos/teenage-boys-playing-soccer-on-a-sunny-day-T_Wv2C4yDL4 ; Unsplash License. Прямая фотография: https://images.unsplash.com/photo-1773006088941-0262e88a7e60 .
+- Изменён только URL шестого элемента массива `originPhotos` в `src/features/career-creation/CareerCreator.tsx`. Остальные пять фото, затемнение карточек, тексты, бонусы и интерфейс не менялись.
+- Кодовый commit: ec9d1ea877298088bf0afb33ecde84f232a6c76a. Build/Deploy после этого коммита ещё требуется проверить.
