@@ -140,7 +140,14 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   if(d.position.includes('вингер')){bump('speed',6);bump('acceleration',6);bump('dribbling',5);bump('crossing',3)}
   if(d.position.includes('полузащитник')){bump('shortPassing',6);bump('longPassing',4);bump('positioning',4)}
   if(d.position.includes('защитник')){bump('tackling',8);bump('marking',7);bump('heading',4);bump('strength',3)}
-  if(d.position==='Вратарь'){GOALKEEPER_SKILLS.forEach(([key],i)=>values[key]=35+((seed+i*5)%16))}
+  if(d.position==='Вратарь'){
+    GOALKEEPER_SKILLS.forEach(([key],i)=>values[key]=35+((seed+i*5)%16))
+    if(d.origin==='Парень из деревни'||d.origin==='Спортивная семья'){bump('gkJumping',5);bump('comingOut',3)}
+    if(d.origin==='Сын футбольной звезды'){bump('gkPositioning',6);bump('gkFootwork',4)}
+    if(d.origin==='Уличный талант'){bump('gkFootwork',5);bump('reflexes',3)}
+    if(d.origin==='Выпускник академии'){bump('gkPositioning',7);bump('handling',4);bump('throwing',3)}
+    if(d.origin==='Поздно обнаруженный талант'){bump('reflexes',5);bump('oneOnOne',4)}
+  }
   if(d.traits.includes('Командный диспетчер'))bump('shortPassing',3)
   if(d.traits.includes('Индивидуалист')){bump('dribbling',3);bump('shortPassing',-2)}
   if(d.traits.includes('Хладнокровный завершитель'))bump('finishing',3)
@@ -153,11 +160,18 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   if(d.traits.includes('Вспыльчивый')){bump('strength',2);bump('tackling',1)}
   if(d.traits.includes('Самоуверенный')){bump('shooting',2);bump('dribbling',1)}
   if(d.traits.includes('Несгибаемый')){bump('stamina',2);bump('strength',1)}
+  if(d.position==='Вратарь'){
+    if(d.traits.includes('Командный диспетчер')){bump('gkFootwork',3);bump('throwing',2)}
+    if(d.traits.includes('Командный игрок')||d.traits.includes('Лидер')){bump('gkPositioning',2);bump('throwing',2)}
+    if(d.traits.includes('Хладнокровный')||d.traits.includes('Хладнокровный завершитель')){bump('oneOnOne',3);bump('reflexes',2)}
+    if(d.traits.includes('Авантюрист'))bump('comingOut',3)
+    if(d.traits.includes('Несгибаемый'))bump('reflexes',2)
+  }
   values.weakFoot = 20+(seed%21)
   return values
 }
 export function calculateOvr(skills:Record<string,number>,position:Position|''):number {
-  const keys = position==='Вратарь'?GOALKEEPER_SKILLS.map(x=>x[0]):position==='Центральный нападающий'?['finishing','shooting','shotPower','speed','acceleration','dribbling','heading','weakFoot']:position.includes('защитник')?['tackling','interceptions','positioning','marking','heading','strength','speed','stamina']:position.includes('полузащитник')?['shortPassing','longPassing','dribbling','positioning','stamina','agility','tackling','speed']:['speed','acceleration','dribbling','crossing','finishing','shortPassing','agility','weakFoot']
+  const keys = position==='Вратарь'?GOALKEEPER_SKILLS.map(x=>x[0]):position==='Опорный полузащитник'?['tackling','interceptions','positioning','shortPassing','stamina','strength','marking','speed']:position==='Центральный нападающий'?['finishing','shooting','shotPower','speed','acceleration','dribbling','heading','weakFoot']:position.includes('защитник')?['tackling','interceptions','positioning','marking','heading','strength','speed','stamina']:position.includes('полузащитник')?['shortPassing','longPassing','dribbling','positioning','stamina','agility','tackling','speed']:['speed','acceleration','dribbling','crossing','finishing','shortPassing','agility','weakFoot']
   const avg=keys.reduce((sum,key)=>sum+(skills[key]||40),0)/keys.length
   return Math.max(40,Math.min(99,Math.round(50+(avg-35)*0.5)))
 }
