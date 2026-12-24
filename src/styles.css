@@ -89,5 +89,3 @@
 .origin-choice:hover .origin-visual-wrap .origin-visual,.origin-choice.selected .origin-visual-wrap .origin-visual{filter:saturate(.98) contrast(1.1) brightness(.94)}
 .origin-choice:hover .origin-visual-wrap .origin-visual{transform:scale(1.055)}
 @media(max-width:620px){.origin-visual-wrap{height:112px}}
-
-.career-art-sprite{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
