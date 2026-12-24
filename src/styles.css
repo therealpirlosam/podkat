@@ -154,3 +154,23 @@
 .trust-next{display:block;margin-top:10px;color:#a49b8d;font-size:9px}
 .trust-next b{color:var(--lime)}
 @media(max-width:420px){.trust-stage{grid-template-columns:23px minmax(0,1fr) 34px auto;gap:6px;padding:5px 6px}.trust-stage>b{font-size:9px}.trust-stage>em{font-size:5px}.trust-stages-head>span{max-width:48%;}}
+
+
+/* Career ladder and promotion requirements */
+.squad-step.passed>b{background:#393126;color:#d0b779}
+.squad-step.passed>span{color:#b5aa98}
+.promotion-box{margin-top:20px;padding:15px 13px;border:1px solid rgba(199,164,93,.25);border-radius:5px;background:rgba(199,164,93,.045)}
+.promotion-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:14px}
+.promotion-head b{font-size:8px;letter-spacing:.13em;color:#d0b779}
+.promotion-head span{font-size:7px;line-height:1.4;text-align:right;color:var(--lime);font-weight:900}
+.promotion-requirement{margin-top:11px}
+.promotion-requirement>div{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}
+.promotion-requirement span{font-size:9px;color:#a49b8d}
+.promotion-requirement b{font-size:9px;color:#c5bcae;font-variant-numeric:tabular-nums}
+.promotion-requirement.met b{color:var(--lime)}
+.promotion-requirement>i{display:block;height:4px;overflow:hidden;border-radius:10px;background:#ffffff12}
+.promotion-requirement>i>em{display:block;height:100%;border-radius:10px;background:#80643b}
+.promotion-requirement.met>i>em{background:var(--lime)}
+.promotion-ready,.promotion-match{display:block;margin-top:13px;font-size:8px;line-height:1.5;color:#b5aa98}
+.promotion-ready{color:var(--lime)}
+@media(max-width:420px){.promotion-box{padding:12px 10px}.promotion-head b{font-size:7px}.promotion-head span{font-size:6px}.promotion-requirement span,.promotion-requirement b{font-size:8px}}
