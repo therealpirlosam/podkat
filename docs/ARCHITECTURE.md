@@ -120,3 +120,8 @@ Career state stores a `coachTrust` value. Training gives a small trust increase;
 ## Squad progression and promotions
 
 The career ladder has four stages: Academy, Youth Team, Reserve Team and First Team. Promotion rules are isolated in `src/features/career-progression/progressCareer.ts`. Eligibility combines age, OVR, coach trust, current form and career appearances; the player must also have appeared in a match during the current week. The promotion is applied when advancing to the next week and creates a career-history event. Thresholds are stage-specific: Academy to Youth (16+, OVR 55+, trust 62+, 3 appearances, form 55+); Youth to Reserve (17+, OVR 62+, trust 70+, 12 appearances, form 60+); Reserve to First Team (18+, OVR 70+, trust 82+, 25 appearances, form 65+). Existing local saves keep their current squad and are interpreted as Academy or Youth according to their stored value. The club screen displays the active stage and measurable requirements for the next promotion. Match opponent pools and team-strength assumptions scale with squad stage; all names remain fictional demo data.
+
+
+## Position competition
+
+The club screen includes a fictional depth chart for the player's position. Three generated competitors have a stable saved identity, OVR and form. The player's ranking combines OVR, current form and coach trust; rival ranking combines OVR and form. The ranking adjusts the player's appearance and starting probabilities in the match simulator. Existing saves are migrated by generating competitors once when the roster field is absent. This is fictional prototype data, not a real club roster.
