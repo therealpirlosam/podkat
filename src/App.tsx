@@ -43,12 +43,17 @@ function App(){
  const match=()=>{
   if(!career)return
   if(career.matchPlayed){setNotice('На этой неделе матч уже сыгран. Переходи к следующей неделе.');return}
-  const rating=Math.max(5,Math.min(10,5.8+(ovr-40)*.045+(career.form-60)*.025+Math.random()*.9))
-  const goals=Math.random()<(career.position==='Центральный нападающий'?.42:career.position.includes('вингер')?.28:.2)?1:0
-  const assists=!goals&&Math.random()<.22?1:0
+  const hasTrait=(name:string)=>career.traits.includes(name)
+  const personalityBoost=(hasTrait('Хладнокровный')?0.25:0)+(hasTrait('Самоуверенный')?0.15:0)+(hasTrait('Лидер')?0.1:0)
+  const rating=Math.max(5,Math.min(10,5.8+(ovr-40)*.045+(career.form-60)*.025+personalityBoost+Math.random()*.9))
+  const goalChance=(career.position==='Центральный нападающий'?.42:career.position.includes('вингер')?.28:.2)+(hasTrait('Индивидуалист')?0.07:0)+(hasTrait('Хладнокровный завершитель')?0.08:0)
+  const goals=Math.random()<goalChance?1:0
+  const assists=!goals&&Math.random()<(hasTrait('Командный диспетчер')||hasTrait('Командный игрок')?0.32:0.22)?1:0
   const w=career.week
-  const ev:EventItem={id:id(),week:w,title:'Матч молодёжной команды',description:'Оценка '+rating.toFixed(1)+'. '+(goals?'Ты забил гол! ':'')+(assists?'Ты отдал голевую передачу. ':'')+'Тренер продолжает следить за прогрессом.',kind:'match'}
-  setCareer({...career,week:w,age:16+Math.floor((w-1)/52),appearances:career.appearances+1,goals:career.goals+goals,assists:career.assists+assists,form:Math.min(100,Math.max(35,career.form+(rating>=7?5:-3))),morale:Math.min(100,Math.max(25,career.morale+(rating>=7?4:-3))),trained:false,matchPlayed:true,events:[ev,...career.events]})
+  const originNote=career.origin==='Уличный талант'?' Тренер отметил смелость в обводке.':career.origin==='Выпускник академии'?' Тренер похвалил понимание игры.':career.origin==='Парень из деревни'?' Тренер отметил самоотдачу и выносливость.':''
+  const traitNote=hasTrait('Командный игрок')?' Партнёры отметили твою командную работу.':hasTrait('Несгибаемый')&&rating<7?' Ты не опустил руки после сложного матча.':''
+  const ev:EventItem={id:id(),week:w,title:'Матч молодёжной команды',description:'Оценка '+rating.toFixed(1)+'. '+(goals?'Ты забил гол! ':'')+(assists?'Ты отдал голевую передачу. ':'')+'Тренер продолжает следить за прогрессом.'+originNote+traitNote,kind:'match'}
+  setCareer({...career,week:w,age:16+Math.floor((w-1)/52),appearances:career.appearances+1,goals:career.goals+goals,assists:career.assists+assists,form:Math.min(100,Math.max(35,career.form+(rating>=7?5:-3))),morale:Math.min(100,Math.max(25,career.morale+(rating>=7?4:hasTrait('Несгибаемый')?-1:-3))),trained:false,matchPlayed:true,events:[ev,...career.events]})
   setNotice('Матч сыгран. Результат добавлен в историю карьеры.');setTab('calendar')
  }
  const advance=()=>{
