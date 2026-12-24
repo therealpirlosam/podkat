@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react'
-import * as THREE from 'three'
 import type { AvatarOptions } from './CareerCreator'
 
 type Props = { value: AvatarOptions; club: string; large?: boolean }
@@ -10,173 +8,86 @@ const kits: Record<string, [string, string]> = {
   'Ростов':['#2878b9','#e8d8a8'],'Рубин':['#8e1e35','#e9e2d5'],'Крылья Советов':['#2b8a52','#f1f1e8'],
   'Акрон':['#c22d34','#ece7dc']
 }
-const skinTones: Record<string, string> = { 'Светлый':'#e4c3a6','Средний':'#c99570','Смуглый':'#986747','Тёмный':'#68432f' }
-const hairTones: Record<string, string> = { 'Тёмный':'#24201d','Русый':'#82613d','Светлый':'#c5a36d','Рыжий':'#9b4e2d' }
-
-function material(color: string, roughness = .78) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 })
+const skinTones: Record<string, [string,string,string]> = {
+  'Светлый':['#f0d0b4','#d79e7d','#f8dfc9'],'Средний':['#c99570','#9d684e','#e2b18c'],
+  'Смуглый':['#a87350','#754832','#c48b65'],'Тёмный':['#80543c','#573626','#a87554']
 }
-function addMesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE.Material, x:number,y:number,z:number, sx=1,sy=1,sz=1) {
-  const mesh = new THREE.Mesh(geometry, mat)
-  mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz)
-  mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh)
-  return mesh
-}
-function sphere(parent: THREE.Object3D, mat: THREE.Material, x:number,y:number,z:number,sx:number,sy:number,sz:number) {
-  return addMesh(parent,new THREE.SphereGeometry(1,24,18),mat,x,y,z,sx,sy,sz)
-}
-function limb(parent: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, radius:number, mat:THREE.Material) {
-  const direction = new THREE.Vector3().subVectors(b,a)
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius*.88,radius,direction.length(),14),mat)
-  mesh.position.copy(a).add(b).multiplyScalar(.5)
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize())
-  mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh)
-  sphere(parent,mat,a.x,a.y,a.z,radius,radius,radius)
-  sphere(parent,mat,b.x,b.y,b.z,radius*.92,radius*.92,radius*.92)
-  return mesh
-}
-function buildPlayer(scene: THREE.Scene, value: AvatarOptions, club: string) {
-  const group = new THREE.Group()
-  scene.add(group)
-  const [primary,secondary] = kits[club] || ['#a98a52','#f1e7d0']
-  const skin = material(skinTones[value.skin] || skinTones['Средний'])
-  const hair = material(hairTones[value.hairColor] || hairTones['Тёмный'])
-  const shirt = material(primary,.62), trim = material(secondary,.55)
-  const shorts = material(primary,.72), socks = material('#e9e5dc'), boots = material('#171614',.48)
-  const dark = material('#201b19',.58), white = material('#f4eee3',.42), iris = material('#30231d',.3)
-  const faceWidth = value.face === 'Узкое' ? .88 : value.face === 'Широкое' ? 1.13 : 1
-  const bodyWidth = value.body === 'Стройное' ? .88 : value.body === 'Мощное' ? 1.16 : 1
-
-  // Athletic torso, tapered at the waist and broader at the shoulders.
-  const torso = new THREE.LatheGeometry([
-    new THREE.Vector2(.27*bodyWidth,1.22),new THREE.Vector2(.31*bodyWidth,1.34),
-    new THREE.Vector2(.29*bodyWidth,1.55),new THREE.Vector2(.39*bodyWidth,1.88),
-    new THREE.Vector2(.36*bodyWidth,2.02),new THREE.Vector2(.25*bodyWidth,2.08)
-  ],24)
-  addMesh(group,torso,shirt,0,0,0)
-  // Collar and shoulder seams.
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,24),trim)
-  collar.position.set(0,2.055,0); collar.rotation.x=Math.PI/2; group.add(collar)
-  sphere(group,shirt,-.36*bodyWidth,1.91,0,.19,.16,.19)
-  sphere(group,shirt,.36*bodyWidth,1.91,0,.19,.16,.19)
-  // Sleeves and forearms.
-  limb(group,new THREE.Vector3(-.39*bodyWidth,1.9,0),new THREE.Vector3(-.52*bodyWidth,1.58,0),.105,shirt)
-  limb(group,new THREE.Vector3(.39*bodyWidth,1.9,0),new THREE.Vector3(.52*bodyWidth,1.58,0),.105,shirt)
-  limb(group,new THREE.Vector3(-.52*bodyWidth,1.58,0),new THREE.Vector3(-.57*bodyWidth,1.27,.015),.075,skin)
-  limb(group,new THREE.Vector3(.52*bodyWidth,1.58,0),new THREE.Vector3(.57*bodyWidth,1.27,.015),.075,skin)
-  // Shorts, thighs, socks and boots.
-  const shortsGeo = new THREE.CylinderGeometry(.31*bodyWidth,.34*bodyWidth,.34,24)
-  addMesh(group,shortsGeo,shorts,0,1.12,0,1,1,.78)
-  limb(group,new THREE.Vector3(-.16,1.0,0),new THREE.Vector3(-.19,.58,0),.115,skin)
-  limb(group,new THREE.Vector3(.16,1.0,0),new THREE.Vector3(.19,.58,0),.115,skin)
-  limb(group,new THREE.Vector3(-.19,.58,0),new THREE.Vector3(-.2,.19,.015),.075,socks)
-  limb(group,new THREE.Vector3(.19,.58,0),new THREE.Vector3(.2,.19,.015),.075,socks)
-  sphere(group,trim,-.2,.47,.006,.078,.025,.078); sphere(group,trim,.2,.47,.006,.078,.025,.078)
-  sphere(group,boots,-.2,.105,.07,.095,.075,.17); sphere(group,boots,.2,.105,.07,.095,.075,.17)
-  // Neck and head with a defined jaw.
-  addMesh(group,new THREE.CylinderGeometry(.105,.12,.2,18),skin,0,2.12,0)
-  sphere(group,skin,0,2.43,.015,.285*faceWidth,.37,.265)
-  sphere(group,skin,0,2.29,.055,.225*faceWidth,.19,.235)
-  sphere(group,skin,-.29*faceWidth,2.43,0,.055,.085,.045)
-  sphere(group,skin,.29*faceWidth,2.43,0,.055,.085,.045)
-  // Eyes, brows and nose are placed on the front of the face.
-  for (const side of [-1,1]) {
-    sphere(group,white,side*.105*faceWidth,2.47,.247,.052,.026,.018)
-    sphere(group,iris,side*.105*faceWidth,2.47,.265,.018,.019,.012)
-    const brow = addMesh(group,new THREE.BoxGeometry(.105,.018,.025),hair,side*.105*faceWidth,2.525,.25)
-    brow.rotation.z=side*-.08
-  }
-  sphere(group,skin,0,2.405,.285,.038,.075,.045)
-  const mouth = addMesh(group,new THREE.BoxGeometry(.09,.012,.012),dark,0,2.325,.268)
-  mouth.rotation.z=0
-  // Hair silhouette and selectable cuts.
-  if (value.hair !== 'Бритая') {
-    sphere(group,hair,0,2.69,-.005,.292, value.hair==='Кудри'?.19:.115,.27)
-    if (value.hair==='Кудри') {
-      for(let i=0;i<9;i++){
-        const angle=i/9*Math.PI*2
-        sphere(group,hair,Math.cos(angle)*.23,2.68,Math.sin(angle)*.19,.075,.075,.075)
-      }
-    } else if (value.hair==='Средняя') {
-      sphere(group,hair,0,2.56,-.19,.29,.2,.13)
-    } else if (value.hair==='Ёжик') {
-      for(let i=0;i<7;i++) sphere(group,hair,(i-3)*.065,2.78,.005,.035,.07,.035)
-    }
-  } else {
-    sphere(group,hair,0,2.69,-.01,.285,.055,.26)
-  }
-  // Facial hair follows the jaw.
-  if (value.facialHair==='Короткая борода') {
-    sphere(group,hair,0,2.23,.09,.22,.115,.18)
-  } else if (value.facialHair==='Лёгкая щетина') {
-    const stubble = material(hairTones[value.hairColor] || '#24201d')
-    stubble.transparent=true; stubble.opacity=.48
-    sphere(group,stubble,0,2.255,.12,.205,.07,.15)
-  } else if (value.facialHair==='Усы') {
-    sphere(group,hair,-.055,2.345,.275,.065,.022,.025)
-    sphere(group,hair,.055,2.345,.275,.065,.022,.025)
-  }
-  // Club-coloured side details.
-  for(const side of [-1,1]){
-    const stripe=addMesh(group,new THREE.BoxGeometry(.025,.55,.012),trim,side*.285*bodyWidth,1.66,.205)
-    stripe.rotation.z=side*-.08
-  }
-  group.position.y=-.12
-  return group
-}
+const hairTones: Record<string,string> = {'Тёмный':'#211b19','Русый':'#755334','Светлый':'#c3a06a','Рыжий':'#984b2c'}
 
 export default function Avatar3D({value,club,large=false}:Props) {
-  const host=useRef<HTMLDivElement>(null)
-  const player=useRef<THREE.Group|null>(null)
-  const renderer=useRef<THREE.WebGLRenderer|null>(null)
-  const scene=useRef<THREE.Scene|null>(null)
-  const camera=useRef<THREE.OrthographicCamera|null>(null)
-
-  useEffect(()=>{
-    if(!host.current)return
-    let currentRenderer:THREE.WebGLRenderer
-    try {
-      currentRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})
-    } catch { return }
-    currentRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6))
-    currentRenderer.setClearColor(0x000000,0)
-    currentRenderer.outputColorSpace=THREE.SRGBColorSpace
-    currentRenderer.toneMapping=THREE.ACESFilmicToneMapping
-    currentRenderer.toneMappingExposure=1.15
-    currentRenderer.domElement.setAttribute('aria-label','Статичный трёхмерный портрет лица футболиста.')
-    currentRenderer.domElement.style.display='block'
-    currentRenderer.domElement.style.width='100%'
-    currentRenderer.domElement.style.height='100%'
-    host.current.appendChild(currentRenderer.domElement)
-    const currentScene=new THREE.Scene()
-    const currentCamera=new THREE.OrthographicCamera(-.56,.56,.56,-.56,.1,30)
-    currentCamera.position.set(0,2.46,7)
-    currentCamera.lookAt(0,2.46,0)
-    currentScene.add(new THREE.HemisphereLight(0xffe8c2,0x29231b,2.1))
-    const key=new THREE.DirectionalLight(0xffedcf,3.2);key.position.set(-3,5,5);currentScene.add(key)
-    const fill=new THREE.DirectionalLight(0x9eb7d3,1.15);fill.position.set(3,2,-3);currentScene.add(fill)
-    const rim=new THREE.PointLight(0xc7a45d,1.8,8);rim.position.set(0,3,-2);currentScene.add(rim)
-    const model=buildPlayer(currentScene,value,club)
-    const width=Math.max(host.current.clientWidth,80),height=Math.max(host.current.clientHeight,80)
-    currentCamera.left=-.56*width/height;currentCamera.right=.56*width/height
-    currentCamera.updateProjectionMatrix();currentRenderer.setSize(width,height,false)
-    currentRenderer.render(currentScene,currentCamera)
-    renderer.current=currentRenderer;scene.current=currentScene;camera.current=currentCamera;player.current=model
-    const resize=()=>{
-      if(!host.current)return
-      const w=Math.max(host.current.clientWidth,80),h=Math.max(host.current.clientHeight,80)
-      currentCamera.left=-.56*w/h;currentCamera.right=.56*w/h;currentCamera.top=.56;currentCamera.bottom=-.56
-      currentCamera.updateProjectionMatrix();currentRenderer.setSize(w,h,false);currentRenderer.render(currentScene,currentCamera)
-    }
-    const observer=new ResizeObserver(resize);observer.observe(host.current)
-    return ()=>{
-      observer.disconnect()
-      currentScene.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();const mats=Array.isArray(object.material)?object.material:[object.material];mats.forEach(m=>m.dispose())}})
-      currentRenderer.dispose()
-      if(host.current?.contains(currentRenderer.domElement))host.current.removeChild(currentRenderer.domElement)
-      renderer.current=null;scene.current=null;camera.current=null;player.current=null
-    }
-  },[value.hair,value.hairColor,value.skin,value.face,value.facialHair,value.body,club])
-
-  return <div ref={host} className={large?'avatar-art avatar-large avatar-3d':'avatar-art avatar-3d'} aria-label="Портрет футболиста" />
+  const [skin,shadowSkin,lightSkin]=skinTones[value.skin]||skinTones['Средний']
+  const hair=hairTones[value.hairColor]||hairTones['Тёмный']
+  const [kit,trim]=kits[club]||['#a98a52','#f1e7d0']
+  const faceScale=value.face==='Узкое'?.91:value.face==='Широкое'?1.09:1
+  const curlPoints=Array.from({length:17},(_,i)=>({x:91+i*11,y:92+(i%3)*5,r:9+(i%2)*2}))
+  const showBeard=value.facialHair==='Короткая борода'
+  const showStubble=value.facialHair==='Лёгкая щетина'
+  const showMoustache=value.facialHair==='Усы'
+  return <div className={large?'avatar-art avatar-large avatar-3d':'avatar-art avatar-3d'} role="img" aria-label="Статичный портрет футболиста">
+    <svg viewBox="0 0 360 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="portrait-bg" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#382c1e"/><stop offset=".52" stopColor="#171513"/><stop offset="1" stopColor="#090909"/></linearGradient>
+        <radialGradient id="portrait-glow" cx=".5" cy=".35" r=".65"><stop stopColor="#c7a45d" stopOpacity=".3"/><stop offset="1" stopColor="#c7a45d" stopOpacity="0"/></radialGradient>
+        <linearGradient id="skin-grad" x1=".12" y1=".1" x2=".9" y2=".9"><stop stopColor={lightSkin}/><stop offset=".52" stopColor={skin}/><stop offset="1" stopColor={shadowSkin}/></linearGradient>
+        <linearGradient id="hair-grad" x1=".15" y1="0" x2=".85" y2="1"><stop stopColor={hair} /><stop offset=".55" stopColor={hair}/><stop offset="1" stopColor="#100e0d"/></linearGradient>
+        <linearGradient id="shirt-grad" x1="0" y1="0" x2="1" y2="1"><stop stopColor={trim}/><stop offset=".22" stopColor={kit}/><stop offset=".72" stopColor={kit}/><stop offset="1" stopColor={trim}/></linearGradient>
+        <linearGradient id="lip-grad" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#8e5148"/><stop offset="1" stopColor="#542f2c"/></linearGradient>
+        <filter id="portrait-shadow" x="-30%" y="-20%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+      </defs>
+      <rect width="360" height="420" fill="url(#portrait-bg)"/>
+      <rect width="360" height="420" fill="url(#portrait-glow)"/>
+      <ellipse cx="180" cy="400" rx="118" ry="24" fill="#000" opacity=".55" filter="url(#portrait-shadow)"/>
+      {/* shoulders and neck */}
+      <path d="M37 420 Q45 342 113 323 L145 307 H215 L247 323 Q315 342 323 420Z" fill="url(#shirt-grad)"/>
+      <path d="M37 420 Q45 342 113 323 L145 307 H215 L247 323 Q315 342 323 420" fill="none" stroke={trim} strokeOpacity=".55" strokeWidth="3"/>
+      <path d="M145 287 L145 342 Q180 371 215 342 L215 287Z" fill="url(#skin-grad)"/>
+      <path d="M145 319 Q180 347 215 319" fill="none" stroke={shadowSkin} strokeWidth="5" opacity=".45"/>
+      <path d="M146 339 Q180 365 214 339 L230 420 H130Z" fill="url(#shirt-grad)"/>
+      <path d="M155 342 L180 367 L205 342" fill="none" stroke={trim} strokeWidth="5" opacity=".85"/>
+      {/* ears */}
+      <g transform={`translate(180 0) scale(${faceScale} 1) translate(-180 0)`}>
+        <path d="M91 174 Q62 155 63 190 Q65 224 99 230 L111 204Z" fill="url(#skin-grad)"/>
+        <path d="M269 174 Q298 155 297 190 Q295 224 261 230 L249 204Z" fill="url(#skin-grad)"/>
+        <path d="M78 187 Q91 180 98 201 M282 187 Q269 180 262 201" fill="none" stroke={shadowSkin} strokeWidth="5" strokeLinecap="round" opacity=".65"/>
+        {/* face silhouette */}
+        <path d="M93 133 Q96 75 180 73 Q264 75 267 133 L258 225 Q248 284 211 310 Q180 333 149 310 Q112 284 102 225Z" fill="url(#skin-grad)"/>
+        <path d="M102 223 Q113 282 149 310 Q180 333 211 310 Q247 282 258 223 Q248 289 211 316 Q180 341 149 316 Q111 289 102 223Z" fill={shadowSkin} opacity=".32"/>
+        {/* temples and cheek shaping */}
+        <path d="M104 190 Q113 225 137 238 Q119 241 106 224Z M256 190 Q247 225 223 238 Q241 241 254 224Z" fill={shadowSkin} opacity=".24"/>
+        <path d="M116 225 Q139 243 158 235 M244 225 Q221 243 202 235" fill="none" stroke={lightSkin} strokeWidth="8" opacity=".22" strokeLinecap="round"/>
+        {/* brows */}
+        <path d="M118 171 Q137 157 158 168" fill="none" stroke={hair} strokeWidth="9" strokeLinecap="round"/>
+        <path d="M202 168 Q223 157 242 171" fill="none" stroke={hair} strokeWidth="9" strokeLinecap="round"/>
+        {/* eyes */}
+        <path d="M119 190 Q138 174 158 190 Q139 205 119 190Z" fill="#f2e7d8"/>
+        <path d="M202 190 Q222 174 241 190 Q221 205 202 190Z" fill="#f2e7d8"/>
+        <ellipse cx="139" cy="190" rx="7.5" ry="9" fill="#49352c"/><ellipse cx="221" cy="190" rx="7.5" ry="9" fill="#49352c"/>
+        <ellipse cx="140" cy="190" rx="3.7" ry="6" fill="#171412"/><ellipse cx="222" cy="190" rx="3.7" ry="6" fill="#171412"/>
+        <circle cx="142" cy="186" r="2.4" fill="#fff"/><circle cx="224" cy="186" r="2.4" fill="#fff"/>
+        <path d="M117 189 Q138 171 160 188 M200 188 Q222 171 243 189" fill="none" stroke={shadowSkin} strokeWidth="3" opacity=".6"/>
+        {/* nose bridge, tip and nostrils */}
+        <path d="M180 190 Q173 218 166 237 Q180 250 194 237 Q187 218 180 190Z" fill={shadowSkin} opacity=".45"/>
+        <path d="M180 194 Q176 221 171 235 Q180 242 189 235" fill="none" stroke={lightSkin} strokeWidth="4" strokeLinecap="round" opacity=".55"/>
+        <path d="M166 239 Q180 247 194 239" fill="none" stroke={shadowSkin} strokeWidth="3" strokeLinecap="round"/>
+        {/* lips */}
+        <path d="M157 267 Q169 260 180 265 Q191 260 203 267 Q194 281 180 280 Q166 281 157 267Z" fill="url(#lip-grad)"/>
+        <path d="M162 268 Q180 272 198 268" fill="none" stroke="#e1a18c" strokeWidth="2" opacity=".65"/>
+        <path d="M164 285 Q180 291 196 285" fill="none" stroke={shadowSkin} strokeWidth="2" opacity=".45"/>
+        {/* facial hair */}
+        {showStubble&&<path d="M110 239 Q180 280 250 239 L246 272 Q180 314 114 272Z" fill={hair} opacity=".28"/>}
+        {showBeard&&<><path d="M105 218 Q108 282 148 311 Q180 337 212 311 Q252 282 255 218 Q246 262 220 269 Q180 286 140 269 Q114 260 105 218Z" fill="url(#hair-grad)"/><path d="M124 258 Q180 288 236 258" fill="none" stroke="#ffffff" strokeOpacity=".08" strokeWidth="4"/></>}
+        {showMoustache&&<><path d="M153 254 Q165 246 178 254 Q171 267 158 263Z M182 254 Q195 246 207 254 Q202 267 188 263Z" fill="url(#hair-grad)"/></>}
+        {/* hair styles */}
+        {value.hair==='Бритая'&&<path d="M99 143 Q94 78 180 70 Q266 78 261 143 Q246 115 220 111 Q180 102 140 111 Q114 115 99 143Z" fill={hair} opacity=".62"/>}
+        {value.hair==='Короткая'&&<><path d="M94 157 Q82 91 127 69 Q180 39 233 69 Q278 91 266 157 Q249 123 223 116 Q180 104 137 116 Q111 123 94 157Z" fill="url(#hair-grad)"/><path d="M112 125 Q145 103 180 108 Q218 103 248 125" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
+        {value.hair==='Ёжик'&&<><path d="M95 151 L91 117 L107 125 L108 91 L127 110 L140 76 L155 104 L174 66 L187 103 L207 73 L215 110 L240 88 L240 120 L265 111 L263 157 Q240 119 180 113 Q120 119 95 151Z" fill="url(#hair-grad)"/><path d="M113 119 Q180 91 248 119" fill="none" stroke="#ffffff" strokeOpacity=".12" strokeWidth="4"/></>}
+        {value.hair==='Средняя'&&<><path d="M91 177 Q79 105 117 72 Q156 36 212 52 Q273 67 272 151 L263 205 Q249 176 248 143 Q225 119 199 119 Q161 111 135 128 Q116 143 108 181Z" fill="url(#hair-grad)"/><path d="M111 128 Q128 97 164 93 Q192 87 213 102" fill="none" stroke="#ffffff" strokeOpacity=".12" strokeWidth="5"/></>}
+        {value.hair==='Кудри'&&<><path d="M91 155 Q82 91 128 67 Q180 36 232 67 Q278 91 269 155Z" fill={hair}/>{curlPoints.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r={p.r} fill={hair} stroke="#ffffff" strokeOpacity=".08" strokeWidth="2"/>)}<path d="M102 130 Q180 78 258 130" fill="none" stroke="#ffffff" strokeOpacity=".1" strokeWidth="5"/></>}
+      </g>
+      {/* jersey details */}
+      <path d="M64 382 Q180 405 296 382" fill="none" stroke={trim} strokeOpacity=".6" strokeWidth="4"/>
+      <path d="M85 355 L110 420 M275 355 L250 420" stroke={trim} strokeOpacity=".35" strokeWidth="3"/>
+      <circle cx="180" cy="392" r="5" fill={trim} opacity=".75"/>
+    </svg>
+  </div>
 }
