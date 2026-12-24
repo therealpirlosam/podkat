@@ -75,3 +75,8 @@
 .city-options button{display:block;width:100%;padding:9px 10px;border:0;border-radius:2px;background:transparent;color:#e9e1d3;text-align:left;font:inherit;font-size:11px;cursor:pointer}
 .city-options button:hover,.city-options button[aria-selected="true"]{background:#332817;color:#e5c77d}
 .city-options>span{display:block;padding:10px;color:#a49b8d;font-size:10px}
+
+/* Visible gameplay modifiers for career origin choices */
+.origin-copy{min-height:151px}
+.origin-copy .origin-impact{display:block;color:#d6c18f;font-size:8px;font-weight:650;line-height:1.5;letter-spacing:0;text-transform:none;margin-top:2px}
+@media(max-width:620px){.origin-copy{min-height:160px}.origin-copy .origin-impact{font-size:7px;line-height:1.45}}
