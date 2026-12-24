@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 
 export type Position =
   | 'Вратарь'
@@ -26,8 +26,8 @@ export type PlayerDraft = {
   lastName: string
   nationality: string
   city: string
-  position: Position
-  foot: 'Правая' | 'Левая'
+  position: Position | ''
+  foot: 'Правая' | 'Левая' | ''
   club: string
   origin: string
   traits: [string, string, string]
@@ -122,7 +122,7 @@ const kitColors: Record<string,[string,string]> = {
 }
 
 function blankDraft(): PlayerDraft {
-  return {firstName:'',lastName:'',nationality:'',city:'',position:positions[0],foot:'Правая',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{}}
+  return {firstName:'',lastName:'',nationality:'',city:'',position:'',foot:'',club:'',origin:'',traits:['','',''],avatar:{...defaultAvatar},skills:{}}
 }
 function rand<T>(items: readonly T[]): T { return items[Math.floor(Math.random()*items.length)] }
 function createSkills(d: PlayerDraft): Record<string,number> {
@@ -149,16 +149,16 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   values.weakFoot = Math.max(20,Math.min(45,values.weakFoot||30))
   return values
 }
-function calculateOvr(skills:Record<string,number>,position:Position):number {
+export function calculateOvr(skills:Record<string,number>,position:Position|''):number {
   const keys = position==='Вратарь'?GOALKEEPER_SKILLS.map(x=>x[0]):position==='Центральный нападающий'?['finishing','shooting','shotPower','speed','acceleration','dribbling','heading','weakFoot']:position.includes('защитник')?['tackling','interceptions','positioning','marking','heading','strength','speed','stamina']:position.includes('полузащитник')?['shortPassing','longPassing','dribbling','positioning','stamina','agility','tackling','speed']:['speed','acceleration','dribbling','crossing','finishing','shortPassing','agility','weakFoot']
   const avg=keys.reduce((sum,key)=>sum+(skills[key]||40),0)/keys.length
   return Math.max(50,Math.min(60,Math.round(50+(avg-35)*0.55)))
 }
-function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?:boolean}) {
+export function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?:boolean}) {
   const [primary,secondary]=kitColors[club]||['#a98a52','#f1e7d0']
   const skin={Светлый:'#e4c3a6',Средний:'#c99570',Смуглый:'#986747',Тёмный:'#68432f'}[value.skin]
   const hair={Тёмный:'#24201d',Русый:'#82613d',Светлый:'#c5a36d',Рыжий:'#9b4e2d'}[value.hairColor]
-  return <div className={large?'avatar-art avatar-large':'avatar-art'} style={{'--kit':primary,'--kit2':secondary,'--skin':skin,'--hair':hair} as React.CSSProperties}>
+  return <div className={large?'avatar-art avatar-large':'avatar-art'} style={{'--kit':primary,'--kit2':secondary,'--skin':skin,'--hair':hair} as CSSProperties}>
     <div className={'avatar-body '+value.body.toLowerCase().replace(' ','-')}></div>
     <div className="avatar-neck"></div><div className={'avatar-head face-'+value.face.toLowerCase().replaceAll(' ','-')}>
       <div className={'avatar-hair hair-'+value.hair.toLowerCase().replaceAll(' ','-')}></div>
@@ -169,17 +169,17 @@ function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?
   </div>
 }
 
-export default function CareerCreator({onCreate,hasCareer,onContinue,onStartOver}:{onCreate:(draft:PlayerDraft)=>void;hasCareer:boolean;onContinue:()=>void;onStartOver:()=>void}) {
+export default function CareerCreator({onCreate,onStartOver=()=>{}}:{onCreate:(draft:PlayerDraft)=>void;onStartOver?:()=>void}) {
   const [draft,setDraft]=useState<PlayerDraft>(()=>{try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'null')||blankDraft()}catch{return blankDraft()}})
-  const [step,setStep]=useState(1)
-  const [screen,setScreen]=useState<'landing'|'wizard'>(hasCareer?'landing':'landing')
+  const [step,setStep]=useState(()=>{try{return Number(JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}').step)||1}catch{return 1}})
+  const [screen,setScreen]=useState<'landing'|'wizard'>('landing')
   const [message,setMessage]=useState('')
-  const [showCities,setShowCities]=useState(false)
+  const [hasDraft,setHasDraft]=useState(()=>!!localStorage.getItem(DRAFT_KEY))
   const [citySearch,setCitySearch]=useState('')
   const cityList=useMemo(()=>draft.nationality?cities[draft.nationality]||[]:[],[draft.nationality])
   const skills=useMemo(()=>createSkills(draft),[draft])
   const ovr=useMemo(()=>calculateOvr(skills,draft.position),[skills,draft.position])
-  useEffect(()=>{if(screen==='wizard')localStorage.setItem(DRAFT_KEY,JSON.stringify({...draft,step}))},[draft,step,screen])
+  useEffect(()=>{if(screen==='wizard'){localStorage.setItem(DRAFT_KEY,JSON.stringify({...draft,step}));setHasDraft(true)}},[draft,step,screen])
   const update=<K extends keyof PlayerDraft>(key:K,value:PlayerDraft[K])=>setDraft(old=>({...old,[key]:value}))
   const randomize=()=>{
     const country=rand(countries)
@@ -188,23 +188,23 @@ export default function CareerCreator({onCreate,hasCareer,onContinue,onStartOver
     setDraft(next);setMessage('Сгенерирован новый футболист. Можно изменить любые данные вручную.')
   }
   const startFresh=()=>{
-    if(hasCareer&&!window.confirm('Начать новую карьеру? Текущая карьера останется сохранённой, но черновик анкеты будет сброшен.'))return
-    if(!window.confirm('Ты действительно хочешь начать заново? Все данные незавершённой карьеры будут потеряны.'))return
-    localStorage.removeItem(DRAFT_KEY);setDraft(blankDraft());setStep(1);setMessage('');setScreen('wizard');onStartOver()
+    if(hasDraft&&!window.confirm('Ты действительно хочешь начать заново? Все данные незавершённой карьеры будут потеряны.'))return
+    localStorage.removeItem(DRAFT_KEY);setHasDraft(false);setDraft(blankDraft());setStep(1);setMessage('');setScreen('wizard');onStartOver()
   }
   const begin=()=>{setDraft(blankDraft());setStep(1);setMessage('');setScreen('wizard')}
+  const continueDraft=()=>{try{const saved=JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}');setStep(Number(saved.step)||1)}catch{setStep(1)}setMessage('');setScreen('wizard')}
   const validStep1=!!(draft.firstName.trim()&&draft.lastName.trim()&&draft.nationality&&draft.city&&draft.position&&draft.foot&&draft.club)
   const validStep2=!!draft.origin
   const validStep3=draft.traits.every(Boolean)
   const missing=[!draft.firstName.trim()&&'имя',!draft.lastName.trim()&&'фамилия',!draft.nationality&&'страна',!draft.city&&'город',!draft.position&&'позиция',!draft.foot&&'ведущая нога',!draft.club&&'стартовый клуб'].filter(Boolean)
   const next=()=>{if(step===1&&!validStep1){setMessage('Заполни обязательные поля: '+missing.join(', ')+'.');return}if(step===2&&!validStep2){setMessage('Выбери предысторию.');return}if(step===3&&!validStep3){setMessage('Выбери по одной черте в каждой категории.');return}setMessage('');setStep(s=>Math.min(4,s+1))}
   const back=()=>{setMessage('');setStep(s=>Math.max(1,s-1))}
-  const finish=()=>{const complete={...draft,skills};onCreate(complete);localStorage.removeItem(DRAFT_KEY);setScreen('landing')}
+  const finish=()=>{const complete={...draft,skills};onCreate(complete);localStorage.removeItem(DRAFT_KEY);setHasDraft(false);setScreen('landing')}
   if(screen==='landing')return <main className="podkat-landing">
     <div className="stadium-lights"></div><div className="landing-top"><div className="landing-logo"><span>П</span>ПОДКАТ</div><small>CAREER MODE</small></div>
     <div className="landing-content"><small className="landing-kicker">ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ</small><h1>КАРЬЕРА<br/><em>ФУТБОЛИСТА</em></h1><p>От первого дворового матча до легенды большого футбола</p>
-      {hasCareer&&<div className="landing-actions"><button className="gold-button" onClick={onContinue}>ПРОДОЛЖИТЬ КАРЬЕРУ ↗</button><button className="outline-button" onClick={startFresh}>НАЧАТЬ ЗАНОВО</button></div>}
-      {!hasCareer&&<button className="gold-button landing-start" onClick={begin}>НАЧАТЬ КАРЬЕРУ ФУТБОЛИСТА ↗</button>}
+      {hasDraft&&<div className="landing-actions"><button className="gold-button" onClick={continueDraft}>ПРОДОЛЖИТЬ НЕЗАВЕРШЁННУЮ КАРЬЕРУ ↗</button><button className="outline-button" onClick={startFresh}>НАЧАТЬ ЗАНОВО</button></div>}
+      {!hasDraft&&<button className="gold-button landing-start" onClick={begin}>НАЧАТЬ КАРЬЕРУ ФУТБОЛИСТА ↗</button>}
     </div>
     <div className="landing-bottom"><span>РОССИЙСКАЯ ПРЕМЬЕР-ЛИГА</span><span>ТВОЙ ПУТЬ. ТВОИ ПРАВИЛА.</span></div>
   </main>
@@ -212,7 +212,7 @@ export default function CareerCreator({onCreate,hasCareer,onContinue,onStartOver
     <header className="creator-header"><div className="landing-logo"><span>П</span>ПОДКАТ</div><small>СОЗДАНИЕ КАРЬЕРЫ</small><button onClick={()=>setScreen('landing')}>ВЫЙТИ</button></header>
     <div className="creator-layout"><aside className="creator-aside"><small className="landing-kicker">НОВАЯ ГЛАВА</small><h1>Стань тем,<br/><em>кем тебя<br/>запомнят.</em></h1><p>Тебе 16 лет. Профессиональная карьера начинается с одного решения.</p><div className="creator-step-list">{['Твой футболист','Твоя история','Твой характер','Карточка игрока'].map((label,i)=><div className={step===i+1?'current':step>i+1?'done':''} key={label}><b>{step>i+1?'✓':'0'+(i+1)}</b><span>{label}</span></div>)}</div></aside>
       <section className="creator-panel"><div className="creator-panel-head"><div><small>ЭТАП {String(step).padStart(2,'0')} / 04</small><h2>{['Твой футболист','Твоя история','Твой характер','Твоя карточка'][step-1]}</h2></div><span className="age-pill">ВОЗРАСТ · 16</span></div>
-      {step===1&&<><div className="creator-fields"><label>Имя<input value={draft.firstName} onChange={e=>update('firstName',e.target.value)} placeholder="Введи имя"/></label><label>Фамилия<input value={draft.lastName} onChange={e=>update('lastName',e.target.value)} placeholder="Введи фамилию"/></label><label>Страна<select value={draft.nationality} onChange={e=>{update('nationality',e.target.value);update('city','');setCitySearch('')}}><option value="">Выбери страну…</option>{countries.map(x=><option key={x}>{x}</option>)}</select></label><label className="city-field">Город<input value={draft.city||citySearch} disabled={!draft.nationality} onChange={e=>{setCitySearch(e.target.value);update('city','');setShowCities(true)}} onFocus={()=>setShowCities(true)} placeholder={draft.nationality?'Начни вводить город…':'Сначала выбери страну'} list="city-options"/><datalist id="city-options">{cityList.filter(x=>x.toLowerCase().includes(citySearch.toLowerCase())).map(x=><option key={x} value={x}/>)}</datalist><small>{draft.nationality?'Выбери город из списка или введи свой':'Список городов зависит от страны'}</small></label><label>Игровая позиция<select value={draft.position} onChange={e=>update('position',e.target.value as Position)}><option value="">Выбери позицию…</option>{positions.map(x=><option key={x}>{x}</option>)}</select></label><label>Ведущая нога<select value={draft.foot} onChange={e=>update('foot',e.target.value as 'Правая'|'Левая')}><option value="">Выбери…</option><option>Правая</option><option>Левая</option></select></label><label className="wide">Стартовый клуб РПЛ<select value={draft.club} onChange={e=>update('club',e.target.value)}><option value="">Выбери клуб…</option>{clubs.map(x=><option key={x}>{x}</option>)}</select></label></div><button className="random-button" onClick={randomize}>✦ СЛУЧАЙНЫЕ ДАННЫЕ</button></>}
+      {step===1&&<><div className="creator-fields"><label>Имя<input value={draft.firstName} onChange={e=>update('firstName',e.target.value)} placeholder="Введи имя"/></label><label>Фамилия<input value={draft.lastName} onChange={e=>update('lastName',e.target.value)} placeholder="Введи фамилию"/></label><label>Страна<select value={draft.nationality} onChange={e=>{update('nationality',e.target.value);update('city','');setCitySearch('')}}><option value="">Выбери страну…</option>{countries.map(x=><option key={x}>{x}</option>)}</select></label><label className="city-field">Город<input value={draft.city||citySearch} disabled={!draft.nationality} onChange={e=>{setCitySearch(e.target.value);update('city','')}} onFocus={()=>setCitySearch(draft.city)} placeholder={draft.nationality?'Начни вводить город…':'Сначала выбери страну'} list="city-options"/><datalist id="city-options">{cityList.filter(x=>x.toLowerCase().includes(citySearch.toLowerCase())).map(x=><option key={x} value={x}/>)}</datalist><small>{draft.nationality?'Выбери город из списка или введи свой':'Список городов зависит от страны'}</small></label><label>Игровая позиция<select value={draft.position} onChange={e=>update('position',e.target.value as Position)}><option value="">Выбери позицию…</option>{positions.map(x=><option key={x}>{x}</option>)}</select></label><label>Ведущая нога<select value={draft.foot} onChange={e=>update('foot',e.target.value as 'Правая'|'Левая'|'')}><option value="">Выбери…</option><option>Правая</option><option>Левая</option></select></label><label className="wide">Стартовый клуб РПЛ<select value={draft.club} onChange={e=>update('club',e.target.value)}><option value="">Выбери клуб…</option>{clubs.map(x=><option key={x}>{x}</option>)}</select></label></div><button className="random-button" onClick={randomize}>✦ СЛУЧАЙНЫЕ ДАННЫЕ</button></>}
       {step===2&&<div className="origin-choices">{origins.map((x,i)=><button type="button" className={draft.origin===x.name?'origin-choice selected':''} onClick={()=>update('origin',x.name)} key={x.name}><small>0{i+1}</small><b>{x.name}</b><span>{x.desc}</span><i>{draft.origin===x.name?'ВЫБРАНО':'ВЫБРАТЬ'}</i></button>)}</div>}
       {step===3&&<div className="trait-choices">{traitGroups.map((group,i)=><section key={group.title}><div className="trait-category-head"><b>0{i+1} / {group.title}</b><small>ВЫБЕРИ ОДНУ ЧЕРТУ</small></div><div className="trait-options">{group.items.map(([name,desc])=><button type="button" className={draft.traits[i]===name?'trait-option selected':''} onClick={()=>setDraft(old=>({...old,traits:old.traits.map((v,j)=>j===i?name:v) as [string,string,string]}))} key={name}><b>{name}</b><span>{desc}</span></button>)}</div></section>)}</div>}
       {step===4&&<div className="final-preview"><div className="final-player-card"><div className="final-card-top"><span>ПОДКАТ / PLAYER CARD</span><b>№ 16</b></div><Avatar value={draft.avatar} club={draft.club} large/><div className="final-player-name"><small>{draft.position.toUpperCase()} · {draft.nationality.toUpperCase()}</small><h3>{draft.firstName} {draft.lastName}</h3><span>{draft.city} · {draft.foot.toLowerCase()} нога</span></div><div className="final-player-bottom"><div><small>СТАРТОВЫЙ КЛУБ</small><b>{draft.club}</b></div><strong>{ovr}<small>OVR</small></strong></div></div><div className="avatar-editor"><div className="avatar-editor-head"><b>ВНЕШНОСТЬ ИГРОКА</b><small>НАСТРОЙ АВАТАР</small></div>{([['hair','Причёска',avatarOptions.hair],['hairColor','Цвет волос',avatarOptions.hairColor],['skin','Цвет кожи',avatarOptions.skin],['face','Черты лица',avatarOptions.face],['facialHair','Борода и усы',avatarOptions.facialHair],['body','Телосложение',avatarOptions.body]] as [keyof AvatarOptions,string,string[]][]).map(([key,label,options])=><label key={key}>{label}<select value={draft.avatar[key]} onChange={e=>update('avatar',{...draft.avatar,[key]:e.target.value})}>{options.map(x=><option key={x}>{x}</option>)}</select></label>)}</div><div className="final-details"><div><small>ПРЕДЫСТОРИЯ</small><b>{draft.origin}</b></div><div><small>ЧЕРТЫ ХАРАКТЕРА</small><b>{draft.traits.join(' · ')}</b></div><div><small>ПОТЕНЦИАЛ РАЗВИТИЯ</small><b>ОТКРОЕТСЯ В КАРЬЕРЕ</b></div></div></div>}
