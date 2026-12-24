@@ -7,7 +7,19 @@ type EventItem = { id:number; week:number; title:string; description:string; kin
 type Career = { firstName:string; lastName:string; nationality:string; city:string; position:Position; foot:string; origin:string; traits:[string,string,string]; club:string; avatar:AvatarOptions; skills:Record<string,number>; squad:string; week:number; age:number; stats:Stats; ovr:number; potential:number; form:number; morale:number; appearances:number; goals:number; assists:number; events:EventItem[]; trained:boolean; matchPlayed:boolean }
 const SAVE_KEY='podkat-career-v1'
 const id=()=>Date.now()+Math.floor(Math.random()*999)
-function load():Career|null{try{const v=localStorage.getItem(SAVE_KEY);return v?JSON.parse(v) as Career:null}catch{return null}}
+const fallbackAvatar:AvatarOptions={hair:'Короткая',hairColor:'Тёмный',skin:'Средний',face:'Обычное',facialHair:'Без бороды',body:'Атлетичное'}
+function load():Career|null{
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null
+  const old=JSON.parse(raw) as Partial<Career>&{position?:string;stats?:Stats;skills?:Record<string,number>}
+  const positionMap:Record<string,Position>={'Нападающий':'Центральный нападающий','Вингер':'Правый вингер','Защитник':'Центральный защитник'}
+  const position=(old.position&&(['Вратарь','Центральный защитник','Левый защитник','Правый защитник','Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник','Левый вингер','Правый вингер','Центральный нападающий'] as string[]).includes(old.position)?old.position as Position:positionMap[old.position||'']||'Центральный нападающий')
+  const skills:Record<string,number>={...Object.fromEntries([...FIELD_SKILLS,...GOALKEEPER_SKILLS].map(([key])=>[key,40])),...(old.skills||{})}
+  if(!old.skills&&old.stats){skills.speed=old.stats.speed;skills.shooting=old.stats.shooting;skills.shortPassing=old.stats.passing;skills.dribbling=old.stats.dribbling;skills.tackling=old.stats.defending;skills.strength=old.stats.physical;skills.positioning=old.stats.tactical}
+  const stats:Stats=old.stats||{speed:skills.speed,shooting:skills.shooting,passing:skills.shortPassing,dribbling:skills.dribbling,defending:skills.tackling,physical:skills.strength,tactical:skills.positioning}
+  return {...old,nationality:old.nationality||'Россия',position,avatar:old.avatar||fallbackAvatar,skills,stats,ovr:old.ovr??Math.min(60,calculateOvr(skills,position))} as Career
+ }catch{return null}
+}
 function App(){
  const [career,setCareer]=useState<Career|null>(()=>load())
  const [tab,setTab]=useState<Tab>('overview')
@@ -16,11 +28,11 @@ function App(){
  const ovr=useMemo(()=>career?career.ovr:0,[career])
  const createFromDraft=(draft:PlayerDraft)=>{
   const s:Stats={speed:draft.skills.speed||40,shooting:draft.skills.shooting||40,passing:draft.skills.shortPassing||40,dribbling:draft.skills.dribbling||40,defending:draft.skills.tackling||40,physical:draft.skills.strength||40,tactical:draft.skills.positioning||40}
-  setCareer({firstName:draft.firstName,lastName:draft.lastName,nationality:draft.nationality,city:draft.city,position:draft.position as Position,foot:draft.foot,origin:draft.origin,traits:draft.traits,club:draft.club,avatar:draft.avatar,skills:draft.skills,ovr:calculateOvr(draft.skills,draft.position),squad:draft.origin==='Воспитанник академии'?'Молодёжная команда':'Академия',week:1,age:16,stats:s,potential:72+Math.floor(Math.random()*19),form:65,morale:70,appearances:0,goals:0,assists:0,trained:false,matchPlayed:false,events:[{id:id(),week:1,title:'Первый день в клубе',description:'Ты подписал молодёжное соглашение. Теперь всё зависит от работы на поле.',kind:'career'}]})
+  setCareer({firstName:draft.firstName,lastName:draft.lastName,nationality:draft.nationality,city:draft.city,position:draft.position as Position,foot:draft.foot,origin:draft.origin,traits:draft.traits,club:draft.club,avatar:draft.avatar,skills:draft.skills,ovr:Math.min(60,calculateOvr(draft.skills,draft.position)),squad:draft.origin==='Воспитанник академии'?'Молодёжная команда':'Академия',week:1,age:16,stats:s,potential:72+Math.floor(Math.random()*19),form:65,morale:70,appearances:0,goals:0,assists:0,trained:false,matchPlayed:false,events:[{id:id(),week:1,title:'Первый день в клубе',description:'Ты подписал молодёжное соглашение. Теперь всё зависит от работы на поле.',kind:'career'}]})
   setTab('overview');setNotice('Карьера создана. Добро пожаловать в команду!')
  }
  const train=(key:string)=>{
-  if(!career||career.trained)return
+  if(!career||career.trained||career.matchPlayed)return
   const label=[...FIELD_SKILLS,...GOALKEEPER_SKILLS].find(x=>x[0]===key)?.[1]||''
   const updatedSkills={...career.skills,[key]:Math.min(99,(career.skills[key]||40)+1)}
   const legacyKey:Record<string,keyof Stats>={speed:'speed',shooting:'shooting',shortPassing:'passing',dribbling:'dribbling',tackling:'defending',strength:'physical',positioning:'tactical'}
