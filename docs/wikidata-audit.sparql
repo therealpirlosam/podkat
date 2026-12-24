@@ -1,6 +1,6 @@
-# Аудит полноты клубной карьеры 20 известных футболистов в Wikidata
-# Запускать через https://query.wikidata.org/ (вставить запрос в редактор)
-# P54 = member of sports team; P580/P582 = даты начала/окончания (в этом аудите пока считаем клубные связи).
+# Аудит клубной карьеры 20 известных футболистов в Wikidata
+# Этот вариант выводит отдельную строку на каждый клуб, чтобы видеть названия,
+# а не собирать их в GROUP_CONCAT (который в предыдущем варианте дал пустой столбец teams).
 
 PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX p: <http://www.wikidata.org/prop/>
@@ -8,11 +8,7 @@ PREFIX ps: <http://www.wikidata.org/prop/statement/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX bd: <http://www.bigdata.com/rdf#>
 
-SELECT
-  ?player
-  ?playerLabel
-  (COUNT(DISTINCT ?club) AS ?teamCount)
-  (GROUP_CONCAT(DISTINCT ?clubLabel; separator=" | ") AS ?teams)
+SELECT DISTINCT ?player ?playerLabel ?club ?clubLabel
 WHERE {
   VALUES ?player {
     wd:Q615
@@ -37,16 +33,13 @@ WHERE {
     wd:Q43926
   }
 
-  OPTIONAL {
-    ?player p:P54 ?statement.
-    ?statement ps:P54 ?club;
-               wikibase:rank ?rank.
-    FILTER(?rank != wikibase:DeprecatedRank)
-  }
+  ?player p:P54 ?statement.
+  ?statement ps:P54 ?club;
+             wikibase:rank ?rank.
+  FILTER(?rank != wikibase:DeprecatedRank)
 
   SERVICE wikibase:label {
     bd:serviceParam wikibase:language "ru,en".
   }
 }
-GROUP BY ?player ?playerLabel
-ORDER BY DESC(?teamCount) ?playerLabel
+ORDER BY ?playerLabel ?clubLabel
