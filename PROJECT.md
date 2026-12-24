@@ -1214,3 +1214,15 @@
 - Фотографии подобраны по смыслу историй, обрезаются через object-fit: cover, получают единый тёмный кинематографичный тон и мягкий градиент. Чёрно-золотой интерфейс, тексты, игровые бонусы и логика выбора не меняются. SVG-спрайт остаётся для иконок черт характера.
 - Источники фотографий: Unsplash, авторы/страницы: https://unsplash.com/photos/young-soccer-player-standing-on-field-3tkWrEZ5WFA ; https://unsplash.com/photos/boy-playing-soccer-on-grass-field-UdQWvefOXJk ; https://unsplash.com/photos/boy-practicing-soccer-drills-on-outdoor-court-7oitfNPPvSo ; https://unsplash.com/photos/coach-gesturing-on-a-football-field-at-dusk-Rnn9WrSfQl4 ; https://unsplash.com/photos/children-playing-soccer-in-a-sunny-park-y_sf8j3K2ZY ; https://unsplash.com/photos/man-playing-football-during-nighttime-DBERakpaZm0 . Все страницы указывают Unsplash License.
 - Изменения кода подготовлены для одного коммита. До проверки Build/Deploy и просмотра на опубликованном сайте нельзя считать визуальный результат окончательно принятым.
+
+
+### 2026-12-24 — Замена фотографий предысторий 1, 2 и 6
+
+- Пользователь оценил фотографии на шаге «Твоя история»: изображения №1 («Сын футбольной звезды»), №2 («Парень из деревни») и №6 («Поздно обнаруженный талант») не подходят; запросил заменить их.
+- Заменены только эти три изображения, остальные карточки и их порядок не тронуты:
+  - №1 — фотография отца и ребёнка, играющих в футбол на поле; визуально подчёркивает футбольное детство и семейную связь.
+  - №2 — дети играют в футбол на сухом грунтовом поле; лучше передаёт деревенское/непростое начало.
+  - №6 — одиночный футболист с мячом на поле под прожекторами; передаёт самостоятельный путь и позднее раскрытие таланта.
+- Все три изображения опубликованы авторами на Unsplash и обозначены как бесплатные по Unsplash License. Ссылки на страницы: https://unsplash.com/photos/boy-playing-soccer-on-grass-field-UdQWvefOXJk ; https://unsplash.com/photos/children-playing-soccer-on-dirt-field-c2Kw0TLavpI ; https://unsplash.com/photos/soccer-player-on-field-at-night-MvIbJ1kIl2Q .
+- Техническое изменение в src/features/career-creation/CareerCreator.tsx: обновлены URL для индексов 0, 1 и 5 массива originPhotos. Тексты, бонусы, вёрстка, палитра и остальные фотографии не менялись.
+- Кодовый commit: efc9e9ae0e72f45e85e4ce16fd12dffeea583200. Build и Deploy после этого коммита требуется проверить; пользовательская визуальная оценка ещё не получена.
