@@ -110,3 +110,8 @@
 ## Match simulation and event timeline
 
 The current match simulator in `src/features/match-simulation/simulateMatch.ts` produces a demonstration opponent, team and opponent score, player minutes, rating, goals and assists. It also produces a sorted event timeline: kickoff, halftime, full-time, goals and assists, substitutions, yellow cards, goalkeeper saves and dangerous chances. The timeline is part of the saved match object and is rendered in the calendar match report. Names and events are fictional demonstration data; this is not a real-world squad database or a full tactical simulation.
+
+
+## Coach trust and squad selection
+
+Career state stores a `coachTrust` value. Training gives a small trust increase; match selection and the player's match rating plus team result adjust it after each match. The UI derives a squad role from trust thresholds (young player, substitute, rotation, starter). The match simulator uses trust together with OVR, form and squad level to calculate the chance of appearing and starting, then assigns a shorter substitute appearance or a longer starter appearance. Existing local saves are migrated with a starting trust value based on the player's current squad. This is a lightweight gameplay model; no real squad depth chart or named club roster is implied.
