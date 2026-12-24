@@ -149,7 +149,7 @@ export default function Avatar3D({value,club,large=false}:Props) {
     currentRenderer.domElement.style.height='100%'
     host.current.appendChild(currentRenderer.domElement)
     const currentScene=new THREE.Scene()
-    const currentCamera=new THREE.OrthographicCamera(-.56,.72,.56,-.56,.1,30)
+    const currentCamera=new THREE.OrthographicCamera(-.56,.56,.56,-.56,.1,30)
     currentCamera.position.set(0,2.46,7)
     currentCamera.lookAt(0,2.46,0)
     currentScene.add(new THREE.HemisphereLight(0xffe8c2,0x29231b,2.1))
