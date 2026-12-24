@@ -20,11 +20,7 @@ export default function Avatar3D({value,club,large=false}:Props) {
   const [kit,trim]=kits[club]||['#a98a52','#f1e7d0']
   const faceScale=value.face==='Узкое'?.91:value.face==='Широкое'?1.09:1
   const hairStyle=value.hair==='Ёжик'?'Короткая':value.hair
-  const stubbleDots=[[119,250],[126,259],[134,266],[143,270],[151,274],[121,265],[130,275],[141,280],[150,283],[210,274],[219,270],[228,266],[237,259],[241,250],[230,275],[219,280],[210,283],[200,288],[160,298],[169,302],[180,304],[191,302],[200,298],[154,291],[206,291]]
   const curlPoints=Array.from({length:17},(_,i)=>({x:91+i*11,y:92+(i%3)*5,r:9+(i%2)*2}))
-  const showBeard=value.facialHair==='Короткая борода'
-  const showStubble=value.facialHair==='Лёгкая щетина'
-  const showMoustache=value.facialHair==='Усы'
   return <div className={large?'avatar-art avatar-large avatar-3d':'avatar-art avatar-3d'} role="img" aria-label="Статичный портрет футболиста">
     <svg viewBox="0 0 360 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
@@ -75,10 +71,6 @@ export default function Avatar3D({value,club,large=false}:Props) {
         <path d="M157 267 Q169 260 180 265 Q191 260 203 267 Q194 281 180 280 Q166 281 157 267Z" fill="url(#lip-grad)"/>
         <path d="M162 268 Q180 272 198 268" fill="none" stroke="#e1a18c" strokeWidth="2" opacity=".65"/>
         <path d="M164 285 Q180 291 196 285" fill="none" stroke={shadowSkin} strokeWidth="2" opacity=".45"/>
-        {/* facial hair */}
-        {showStubble&&<g opacity=".62">{stubbleDots.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%4===0?1.8:1.25} fill={hair}/>)}</g>}
-        {showBeard&&<><path d="M111 245 Q116 271 136 283 Q151 293 164 294 Q180 300 196 294 Q209 293 224 283 Q244 271 249 245 Q251 282 228 307 Q207 328 180 331 Q153 328 132 307 Q109 282 111 245Z" fill="url(#hair-grad)"/><path d="M120 265 Q130 289 151 302 M240 265 Q230 289 209 302" fill="none" stroke="#ffffff" strokeOpacity=".13" strokeWidth="3" strokeLinecap="round"/><path d="M153 257 Q165 250 178 256 Q180 259 180 262 Q183 258 185 256 Q197 250 207 257 Q201 269 188 267 Q183 265 180 262 Q177 265 172 267 Q159 269 153 257Z" fill="url(#hair-grad)"/></>}
-        {showMoustache&&<path d="M155 257 Q165 249 178 256 Q180 258 180 261 Q183 258 185 256 Q197 249 205 257 Q199 267 188 266 Q183 264 180 261 Q177 264 172 266 Q161 267 155 257Z" fill="url(#hair-grad)"/>}
         <path d="M157 267 Q169 260 180 265 Q191 260 203 267 Q194 281 180 280 Q166 281 157 267Z" fill="url(#lip-grad)"/><path d="M162 268 Q180 272 198 268" fill="none" stroke="#e1a18c" strokeWidth="2" opacity=".65"/>
         {/* hair styles */}
         {hairStyle==='Бритая'&&<path d="M99 143 Q94 78 180 70 Q266 78 261 143 Q246 115 220 111 Q180 102 140 111 Q114 115 99 143Z" fill={hair} opacity=".62"/>}
