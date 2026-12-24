@@ -105,3 +105,8 @@
 - GitHub Actions запускает проверку при изменениях в репозитории.
 - GitHub Pages публикует собранное приложение.
 - После каждого изменения игрового цикла проверять сборку, старые сохранения и сценарии на мобильном и десктопном экране.
+
+
+## Match simulation and event timeline
+
+The current match simulator in `src/features/match-simulation/simulateMatch.ts` produces a demonstration opponent, team and opponent score, player minutes, rating, goals and assists. It also produces a sorted event timeline: kickoff, halftime, full-time, goals and assists, substitutions, yellow cards, goalkeeper saves and dangerous chances. The timeline is part of the saved match object and is rendered in the calendar match report. Names and events are fictional demonstration data; this is not a real-world squad database or a full tactical simulation.
