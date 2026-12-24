@@ -49,3 +49,8 @@
 
 /* Static Three.js face portrait */
 .avatar-3d{touch-action:auto;cursor:default;background:radial-gradient(ellipse at 50% 45%,#c7a45d18,transparent 68%)}.avatar-3d canvas{outline:none;pointer-events:none}.avatar-large.avatar-3d{min-height:235px}.silhouette .avatar-3d{width:220px;height:260px;max-width:100%}.profile-avatar .avatar-3d{width:100%;height:100%;border-radius:50%;overflow:hidden}
+
+
+/* Career choice buttons: target elements directly, including unselected React buttons without a state class */
+.origin-choices button[type="button"],.trait-options button[type="button"]{appearance:none;-webkit-appearance:none;background:#171411!important;background-color:#171411!important;background-image:none!important;color:#eee9df!important;-webkit-text-fill-color:#eee9df!important}
+.origin-choices button[type="button"].selected,.trait-options button[type="button"].selected{background:#2b2418!important;background-color:#2b2418!important;color:#eee9df!important;-webkit-text-fill-color:#eee9df!important}
