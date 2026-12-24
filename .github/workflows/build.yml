@@ -38,6 +38,7 @@ jobs:
           git add public/assets/origin-01.jpg public/assets/origin-02.png public/assets/origin-03.jpg public/assets/origin-04.jpg public/assets/origin-05.jpg public/assets/origin-06.jpg
           if ! git diff --cached --quiet; then
             git commit -m 'Add local backstory photos'
+            git pull --rebase origin main
             git push
           fi
       - name: Type check and production build
