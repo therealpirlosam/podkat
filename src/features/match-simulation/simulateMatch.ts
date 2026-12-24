@@ -129,7 +129,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
     const scorer = playerGoalIndexes.has(index) ? input.playerName : pick(teammates)
     const assist = assistIndexes.has(index) ? input.playerName : Math.random() < 0.68 ? pick(teammates) : ''
     drafts.push({
-      minute: Math.round(randomBetween(playerGoalIndexes.has(index) || assistIndexes.has(index) ? Math.max(4, playerEntryMinute) : 4, 88)),
+      minute: Math.round(randomBetween(playerGoalIndexes.has(index) || assistIndexes.has(index) ? Math.max(4, playerEntryMinute + 1) : 4, 88)),
       type: 'goal',
       team: 'player',
       title: 'ГОЛ! ' + scorer,
