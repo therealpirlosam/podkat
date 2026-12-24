@@ -109,13 +109,13 @@ const traitGroups = [
 ] as const
 
 const originPhotos = [
-  // Unsplash: cinematic football photography, selected to tell each background at a glance.
-  'https://images.unsplash.com/photo-1760420981382-e71863c28750?auto=format&fit=crop&w=1200&q=85',
+  // Unsplash: each photo should communicate the specific backstory, not just show generic football.
   'https://images.unsplash.com/photo-1541887907133-59852349d740?auto=format&fit=crop&w=1200&q=85',
+  'https://images.unsplash.com/photo-1793104087732-735b93d12e2b?auto=format&fit=crop&w=1200&q=85',
   'https://images.unsplash.com/photo-1762673762157-f7d1f772594a?auto=format&fit=crop&w=1200&q=85',
   'https://images.unsplash.com/photo-1770237710424-7ffa780f68d1?auto=format&fit=crop&w=1200&q=85',
   'https://images.unsplash.com/photo-1777489689168-497290f235d5?auto=format&fit=crop&w=1200&q=85',
-  'https://images.unsplash.com/photo-1520402230634-5ae6b284f74b?auto=format&fit=crop&w=1200&q=85'
+  'https://images.unsplash.com/photo-1792005121928-a8a295721f68?auto=format&fit=crop&w=1200&q=85'
 ]
 const CAREER_ART_SPRITE = '/podkat/assets/career-art.svg'
 const traitImages: Record<string,string> = {"Командный диспетчер":"dispatcher","Индивидуалист":"solo","Хладнокровный завершитель":"finisher","Авантюрист":"risk","Лидер":"leader","Командный игрок":"team","Душа раздевалки":"locker","Одиночка":"lone","Хладнокровный":"calm","Вспыльчивый":"fire","Самоуверенный":"confidence","Несгибаемый":"resilience"}
