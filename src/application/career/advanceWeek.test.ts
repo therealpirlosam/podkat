@@ -58,6 +58,24 @@ describe('advanceCareerWeek', () => {
     expect(result.career.events[1].title).toBe('Началась новая неделя')
   })
 
+  it('rejects normal progression when the match has not been played', () => {
+    expect(() => advanceCareerWeek({ ...baseCareer, matchPlayed: false }, () => 250)).toThrow('Нельзя начать следующую неделю до матча')
+  })
+
+  it('records an explicit skipped week without applying a promotion', () => {
+    const result = advanceCareerWeek({
+      ...baseCareer,
+      trained: false,
+      matchPlayed: false,
+      lastMatch: null,
+    }, () => 260, { skipped: true })
+
+    expect(result.career.week).toBe(2)
+    expect(result.promotion).toBeNull()
+    expect(result.career.events[0].title).toBe('Неделя пропущена')
+    expect(result.career.events[0].description).toContain('пропустил тренировку и матч')
+  })
+
   it('does not promote when the player did not appear in the current week', () => {
     const result = advanceCareerWeek({
       ...baseCareer,
