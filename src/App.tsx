@@ -74,7 +74,7 @@ function App(){
   const withLifeEvent=maybeCreateLifeEvent(updatedCareer)
   setCareer(withLifeEvent)
   setNotice(withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':'Матч завершён. Результат и статистика сохранены в карьере.')
-  setTab('calendar')
+  setTab(withLifeEvent.lifeState?.pendingEvent?'overview':'calendar')
  }
  const chooseLifeEvent=(choiceId:string)=>{
   if(!career)return
