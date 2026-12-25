@@ -7,6 +7,7 @@ export type AdvanceWeekResult = { career:Career; promotion:{from:string;to:strin
 /** Applies end-of-week rules, recovery and the next staff training plan. */
 export function advanceCareerWeek(career:Career,createEventId:()=>number,options:{skipped?:boolean}={}):AdvanceWeekResult{
  if(!career.matchPlayed&&!options.skipped)throw new Error('Нельзя начать следующую неделю до матча. Используй явный пропуск недели.')
+ if(options.skipped&&career.matchPlayed)throw new Error('Нельзя пропустить неделю после уже сыгранного матча.')
  const nextWeek=career.week+1
  const promotion=evaluatePromotion({squad:career.squad,age:career.age,ovr:career.ovr,coachTrust:career.coachTrust,form:career.form,appearances:career.appearances,playedLastMatch:Boolean(career.matchPlayed&&career.lastMatch&&career.lastMatch.week===career.week&&career.lastMatch.minutesPlayed>0)})
  const recoveredFatigue=Math.max(0,career.fatigue-(options.skipped?30:20))
