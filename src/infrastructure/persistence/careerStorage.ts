@@ -1,7 +1,7 @@
 import type { Career, CareerStats } from '../../domain/career/model'
 import type { Position } from '../../domain/player/model'
 import type { PositionCompetitor } from '../../domain/club/model'
-import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../features/career-creation/CareerCreator'
+import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../data/playerSkills'
 
 export const CAREER_STORAGE_KEY = 'podkat-career-v2'
 export const LEGACY_CAREER_STORAGE_KEY = 'podkat-career-v1'
