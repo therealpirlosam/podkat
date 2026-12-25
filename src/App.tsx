@@ -3,7 +3,8 @@ import type { Career, CareerStats, EventItem } from './domain/career/model'
 import { clearCareer, loadCareer, saveCareer } from './infrastructure/persistence/careerStorage'
 import CareerCreator, { Avatar, FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr, type PlayerDraft, type Position } from './features/career-creation/CareerCreator'
 import { simulateMatch } from './features/match-simulation/simulateMatch'
-import { evaluatePromotion, getPromotionProgress, squadStageIndex } from './features/career-progression/progressCareer'
+import { getPromotionProgress, squadStageIndex } from './features/career-progression/progressCareer'
+import { advanceCareerWeek } from './application/career/advanceWeek'
 import { createPositionCompetition, getCompetitionStatus } from './features/squad-competition/competition'
 
 type Tab = 'overview' | 'player' | 'club' | 'calendar' | 'training'
@@ -64,12 +65,9 @@ function App(){
  }
  const advance=()=>{
   if(!career)return
-  const w=career.week+1
-  const promotion=evaluatePromotion({squad:career.squad,age:career.age,ovr:career.ovr,coachTrust:career.coachTrust,form:career.form,appearances:career.appearances,playedLastMatch:Boolean(career.matchPlayed&&career.lastMatch&&career.lastMatch.week===career.week&&career.lastMatch.minutesPlayed>0)})
-  const weekEvent:EventItem={id:id(),week:w,title:'Началась новая неделя',description:'Тренерский штаб обновил недельный план.',kind:'career'}
-  const promotionEvent:EventItem|undefined=promotion?{id:id(),week:career.week,title:'Повышение: '+promotion.to,description:'Тренерский штаб перевёл тебя из команды «'+promotion.from+'» в «'+promotion.to+'». Ты сделал следующий шаг в карьере.',kind:'career'}:undefined
-  setCareer({...career,squad:promotion?.to??career.squad,week:w,age:16+Math.floor((w-1)/52),trained:false,matchPlayed:false,events:[...(promotionEvent?[promotionEvent]:[]),weekEvent,...career.events]})
-  setNotice(promotion?'Повышение! Теперь ты в команде: '+promotion.to+'.':'Новая неделя началась.')
+  const result=advanceCareerWeek(career,id)
+  setCareer(result.career)
+  setNotice(result.promotion?'Повышение! Теперь ты в команде: '+result.promotion.to+'.':'Новая неделя началась.')
  }
  const reset=()=>{if(window.confirm('Удалить текущую карьеру и перейти к созданию новой?')){clearCareer(localStorage);setCareer(null);setTab('overview')}}
  const nav:[Tab,string,string][]=[['overview','⌂','Главная'],['player','◉','Футболист'],['club','⚑','Мой клуб'],['calendar','▦','Календарь'],['training','↗','Тренировки']]
