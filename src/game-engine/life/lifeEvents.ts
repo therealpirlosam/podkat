@@ -1,8 +1,6 @@
 import type { Career, LifeEvent, LifeEventHistoryItem, LifeState } from '../../domain/career/model'
-
-export function createDefaultLifeState():LifeState{
- return {familyBond:65,friendship:65,teamChemistry:50,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}
-}
+import { createDefaultLifeState } from '../../domain/career/lifeState'
+export { createDefaultLifeState } from '../../domain/career/lifeState'
 
 type EventTemplate=Omit<LifeEvent,'week'>
 const templates:EventTemplate[]=[
