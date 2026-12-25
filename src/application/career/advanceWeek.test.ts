@@ -45,6 +45,8 @@ describe('advanceCareerWeek', () => {
     expect(result.career.age).toBe(16)
     expect(result.career.trained).toBe(false)
     expect(result.career.matchPlayed).toBe(false)
+    expect(result.career.weeklyTraining.plan.week).toBe(2)
+    expect(result.career.weeklyTraining.completed).toBe(false)
     expect(result.career.squad).toBe('Академия')
     expect(result.promotion).toBeNull()
     expect(result.career.events[0].title).toBe('Началась новая неделя')
@@ -78,6 +80,12 @@ describe('advanceCareerWeek', () => {
     expect(result.promotion).toBeNull()
     expect(result.career.events[0].title).toBe('Неделя пропущена')
     expect(result.career.events[0].description).toContain('пропустил тренировку и матч')
+  })
+
+  it('recovers fatigue after a match and blocks skipping after the match', () => {
+    const result = advanceCareerWeek({ ...baseCareer, fatigue: 45 }, () => 290)
+    expect(result.career.fatigue).toBe(25)
+    expect(() => advanceCareerWeek(baseCareer, () => 291, { skipped: true })).toThrow('после уже сыгранного матча')
   })
 
   it('does not promote when the player did not appear in the current week', () => {
