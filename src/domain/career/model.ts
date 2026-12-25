@@ -29,7 +29,7 @@ export type Career = {
   firstName:string; lastName:string; nationality:string; city:string; position:Position; foot:string; origin:string
   traits:[string,string,string]; club:string; avatar:AvatarOptions; skills:Record<string,number>
   skillProgress:Record<string,number>; fatigue:number; weeklyTraining:WeeklyTrainingState
-  ratingHistory:RatingHistoryItem[]; trainingSituationHistory:string[]
+  ratingHistory:RatingHistoryItem[]; trainingSituationHistory:string[]; lifeState?:LifeState
   squad:string; week:number; age:number; stats:CareerStats; ovr:number; potential:number; form:number; morale:number
   coachTrust:number; appearances:number; goals:number; assists:number; events:EventItem[]
   trained:boolean; matchPlayed:boolean; lastMatch?:SimulatedMatch|null; competitors:PositionCompetitor[]
