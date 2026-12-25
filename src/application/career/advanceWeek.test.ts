@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Career } from '../../domain/career/model'
 import { advanceCareerWeek } from './advanceWeek'
+import { createWeeklyTraining } from '../../game-engine/training/trainingEngine'
 
 const baseCareer = {
   firstName: 'Алексей',
@@ -14,6 +15,9 @@ const baseCareer = {
   club: 'Тестовый клуб',
   avatar: { hair: 'Короткая', hairColor: 'Тёмный', skin: 'Средний', face: 'Обычное', facialHair: 'Без бороды', body: 'Атлетичное' },
   skills: { speed: 60 },
+  skillProgress: {},
+  fatigue: 0,
+  weeklyTraining: createWeeklyTraining({ position: 'Центральный нападающий', week: 1, fatigue: 0 }),
   squad: 'Академия',
   week: 1,
   age: 16,
