@@ -85,12 +85,13 @@ function situationFor(career:SituationContext,history:string[]):WeeklyTrainingSt
  const selected=pool[seed%pool.length]
  return {id:selected.id,title:selected.title,description:selected.description,choices:selected.choices}
 }
-export function createWeeklyTraining(career:SituationContext & {trainingSituationHistory?:string[]},completed=false):WeeklyTrainingState{
+export function createWeeklyTraining(career:Pick<Career,'position'|'week'|'fatigue'> & Partial<Omit<SituationContext,'position'|'week'|'fatigue'>> & {trainingSituationHistory?:string[]},completed=false):WeeklyTrainingState{
  const category:TrainingPlan['category']=career.fatigue>=72?'Восстановление':(['Техника','Тактика','Физика','Игровая практика'] as const)[(career.week-1)%4]
  const intensity:TrainingPlan['intensity']=category==='Восстановление'?1:career.fatigue>=55?1:category==='Физика'?3:2
  const titles:Record<TrainingPlan['category'],string>={'Техника':'Работа с мячом','Тактика':'Позиция и чтение игры','Физика':'Скорость и выносливость','Игровая практика':'Упражнения в игровых условиях','Восстановление':'Восстановительная сессия'}
  const descriptions:Record<TrainingPlan['category'],string>={'Техника':'Штаб подготовил упражнения на контроль мяча, первый пас и качество действий под давлением.','Тактика':'Разбор игровых эпизодов, выбор позиции и взаимодействие с партнёрами.','Физика':'Интенсивная работа над выносливостью, силой и ускорением.','Игровая практика':'Двусторонняя игра и упражнения, приближённые к матчу.','Восстановление':'Сниженная нагрузка: мобильность, лёгкая работа и восстановление после накопленной усталости.'}
- return {plan:{week:career.week,category,title:titles[category],description:descriptions[category],intensity,targetSkills:skillsForPlan(category,career.position)},situation:completed?null:situationFor(career,career.trainingSituationHistory??[]),completed,choiceId:null,outcome:null}
+ const context:SituationContext={...career,coachTrust:career.coachTrust??50,form:career.form??50,ovr:career.ovr??50,appearances:career.appearances??0,traits:career.traits??['','',''],squad:career.squad??'Академия',lastMatch:career.lastMatch??null}
+ return {plan:{week:career.week,category,title:titles[category],description:descriptions[category],intensity,targetSkills:skillsForPlan(category,career.position)},situation:completed?null:situationFor(context,career.trainingSituationHistory??[]),completed,choiceId:null,outcome:null}
 }
 function updateStats(career:Career,skills:Record<string,number>):Career['stats']{
  const map:Record<string,keyof Career['stats']>={speed:'speed',shooting:'shooting',shortPassing:'passing',dribbling:'dribbling',tackling:'defending',strength:'physical',positioning:'tactical'}
