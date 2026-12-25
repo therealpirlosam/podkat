@@ -1,27 +1,6 @@
-export type MatchTimelineEvent = {
-  id: string
-  minute: number
-  type: 'whistle' | 'goal' | 'substitution' | 'yellow-card' | 'save' | 'chance'
-  team: 'player' | 'opponent' | 'neutral'
-  title: string
-  detail: string
-  score?: string
-}
+import type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
+export type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
 
-export type SimulatedMatch = {
-  id: number
-  week: number
-  opponent: string
-  homeIsPlayer: boolean
-  homeScore: number
-  awayScore: number
-  outcome: 'win' | 'draw' | 'loss'
-  minutesPlayed: number
-  rating: number | null
-  playerGoals: number
-  playerAssists: number
-  timeline: MatchTimelineEvent[]
-}
 
 export type MatchSimulationInput = {
   week: number
