@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Career, EventItem } from './domain/career/model'
 import { clearCareer, loadCareer, saveCareer } from './infrastructure/persistence/careerStorage'
-import CareerCreator, { Avatar, FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr, type PlayerDraft, type Position, type AvatarOptions } from './features/career-creation/CareerCreator'
-import { simulateMatch, type SimulatedMatch } from './features/match-simulation/simulateMatch'
+import CareerCreator, { Avatar, FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr, type PlayerDraft, type Position } from './features/career-creation/CareerCreator'
+import { simulateMatch } from './features/match-simulation/simulateMatch'
 import { evaluatePromotion, getPromotionProgress, squadStageIndex } from './features/career-progression/progressCareer'
-import { createPositionCompetition, getCompetitionStatus, type PositionCompetitor } from './features/squad-competition/competition'
+import { createPositionCompetition, getCompetitionStatus } from './features/squad-competition/competition'
 
 type Tab = 'overview' | 'player' | 'club' | 'calendar' | 'training'
 const skillGroups=(position:Position):{title:string;skills:[string,string][]}[]=>position==='Вратарь'?[{title:'Вратарские навыки',skills:GOALKEEPER_SKILLS}]:[{title:'Атака',skills:FIELD_SKILLS.slice(0,9)},{title:'Защита',skills:FIELD_SKILLS.slice(9,14)},{title:'Физика и техника',skills:FIELD_SKILLS.slice(14)}]
