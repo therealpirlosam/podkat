@@ -10,10 +10,10 @@ function skillsForPlan(category:TrainingPlan['category'],position:Career['positi
   if(category==='Физика')return ['gkJumping','strength','stamina']
   return ['reflexes','gkPositioning','gkFootwork']
  }
- if(category==='Техника')return position.includes('защитник')?['shortPassing','longPassing','firstTouch']:['dribbling','firstTouch','shortPassing']
- if(category==='Тактика')return position.includes('защитник')?['positioning','marking','interceptions']:['positioning','shortPassing','vision']
+ if(category==='Техника')return position.includes('защитник')?['shortPassing','longPassing','crossing']:['dribbling','shortPassing','weakFoot']
+ if(category==='Тактика')return position.includes('защитник')?['positioning','marking','interceptions']:['positioning','shortPassing','interceptions']
  if(category==='Физика')return ['stamina','strength','acceleration']
- return position==='Центральный нападающий'?['finishing','shooting','offTheBall']:['shortPassing','crossing','dribbling']
+ return position==='Центральный нападающий'?['finishing','shooting','positioning']:['shortPassing','crossing','dribbling']
 }
 function situationFor(career:Pick<Career,'week'|'fatigue'>):WeeklyTrainingState['situation']{
  if(career.fatigue>=58)return {id:'recovery-check',title:'Тренер замечает усталость',description:'После последних нагрузок ты выглядишь уставшим. Тренер предлагает скорректировать занятие.',choices:[
