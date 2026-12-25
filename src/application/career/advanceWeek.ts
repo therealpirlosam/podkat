@@ -8,6 +8,9 @@ export type AdvanceWeekResult = {
 
 /** Applies the existing end-of-week rules without depending on React or browser state. */
 export function advanceCareerWeek(career: Career, createEventId: () => number, options: { skipped?: boolean } = {}): AdvanceWeekResult {
+  if (!career.matchPlayed && !options.skipped) {
+    throw new Error('Нельзя начать следующую неделю до матча. Используй явный пропуск недели.')
+  }
   const nextWeek = career.week + 1
   const promotion = evaluatePromotion({
     squad: career.squad,
