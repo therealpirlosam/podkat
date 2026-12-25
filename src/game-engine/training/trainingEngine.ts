@@ -121,6 +121,9 @@ export function completeTrainingSession(career:Career,choiceId:string|null):Care
  const temperPenalty=traits.includes('Вспыльчивый')&&choice?.id==='tilt'
  const trustDelta=(career.weeklyTraining.plan.category==='Восстановление'?0:1)+(choice?.trustDelta??0)+(temperPenalty?-2:0)
  const moraleDelta=(career.weeklyTraining.plan.category==='Восстановление'?1:0)+(choice?.moraleDelta??0)+(temperPenalty?-1:0)
+ const nextOvr=calculateOvr(skills,career.position)
+ const ratingHistory=nextOvr!==career.ovr?[...(career.ratingHistory??[]),{week:career.week,from:career.ovr,to:nextOvr,change:nextOvr-career.ovr,reason:improved.length?'Рост навыков: '+improved.join(', '):'Изменение игровых характеристик'}]:career.ratingHistory??[]
+ const trainingSituationHistory=situation?[...(career.trainingSituationHistory??[]),situation.id].slice(-12):career.trainingSituationHistory??[]
  const nextState:WeeklyTrainingState={...career.weeklyTraining,completed:true,choiceId,outcome:{description:choice?.description??'Занятие выполнено по плану тренерского штаба.',progressAdded,skillsImproved:improved,fatigueChange:nextFatigue-career.fatigue}}
- return {...career,skills,skillProgress,stats:updateStats(career,skills),ovr:calculateOvr(skills,career.position),fatigue:nextFatigue,form:clamp(career.form+(career.weeklyTraining.plan.category==='Восстановление'?1:2),25,100),morale:clamp(career.morale+moraleDelta,20,100),coachTrust:clamp(career.coachTrust+trustDelta,15,95),trained:true,weeklyTraining:nextState}
+ return {...career,skills,skillProgress,stats:updateStats(career,skills),ovr:nextOvr,ratingHistory,trainingSituationHistory,fatigue:nextFatigue,form:clamp(career.form+(career.weeklyTraining.plan.category==='Восстановление'?1:2),25,100),morale:clamp(career.morale+moraleDelta,20,100),coachTrust:clamp(career.coachTrust+trustDelta,15,95),trained:true,weeklyTraining:nextState}
 }
