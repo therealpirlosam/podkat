@@ -1,4 +1,4 @@
-import type { Career, Stats } from '../../domain/career/model'
+import type { Career, CareerStats } from '../../domain/career/model'
 import type { Position } from '../../features/career-creation/CareerCreator'
 import { FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr } from '../../features/career-creation/CareerCreator'
 import { createPositionCompetition } from '../../features/squad-competition/competition'
@@ -9,7 +9,7 @@ export const CAREER_SCHEMA_VERSION = 2
 
 type LegacyCareer = Partial<Career> & {
   position?: string
-  stats?: Stats
+  stats?: CareerStats
   skills?: Record<string, number>
 }
 
@@ -73,7 +73,7 @@ function normalizeLegacyCareer(old: LegacyCareer, deps: MigrationDependencies): 
     skills.positioning = old.stats.tactical
   }
 
-  const stats: Stats = old.stats || {
+  const stats: CareerStats = old.stats || {
     speed: skills.speed,
     shooting: skills.shooting,
     passing: skills.shortPassing,
