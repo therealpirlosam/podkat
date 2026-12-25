@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Career } from '../../domain/career/model'
 import { advanceCareerWeek } from './advanceWeek'
 import { createWeeklyTraining } from '../../game-engine/training/trainingEngine'
+import { createDefaultLifeState } from '../../domain/career/lifeState'
 
 const baseCareer = {
   firstName: 'Алексей',
@@ -88,6 +89,21 @@ describe('advanceCareerWeek', () => {
     const result = advanceCareerWeek({ ...baseCareer, fatigue: 45 }, () => 290)
     expect(result.career.fatigue).toBe(25)
     expect(() => advanceCareerWeek(baseCareer, () => 291, { skipped: true })).toThrow('после уже сыгранного матча')
+  })
+
+  it('expires an unanswered life event without blocking week progression', () => {
+    const lifeState = createDefaultLifeState()
+    lifeState.lastEventWeek = 1
+    lifeState.pendingEvent = {
+      id: 'family-dinner-invite', week: 1, category: 'family', title: 'Дома тебя ждут',
+      description: 'Семья зовёт провести вечер вместе.', cooldownWeeks: 5,
+      choices: [{ id: 'visit', label: 'Прийти', description: 'Провести время вместе.', effects: { familyBond: 5 } }],
+    }
+    const result = advanceCareerWeek({ ...baseCareer, lifeState }, () => 350)
+    expect(result.career.week).toBe(2)
+    expect(result.career.lifeState?.pendingEvent).toBeNull()
+    expect(result.career.lifeState?.history[0].choiceLabel).toBe('Решение не принято')
+    expect(result.career.lifeState?.familyBond).toBe(65)
   })
 
   it('does not promote when the player did not appear in the current week', () => {
