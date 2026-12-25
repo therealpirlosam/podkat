@@ -7,7 +7,7 @@ import {
   loadCareer,
   saveCareer,
 } from './careerStorage'
-import { calculateOvr } from '../../features/career-creation/CareerCreator'
+import { calculateOvr } from '../../game-engine/player/calculateOvr'
 import { createPositionCompetition } from '../../features/squad-competition/competition'
 
 function createMemoryStorage(): Storage {
