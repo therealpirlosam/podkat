@@ -1,10 +1,5 @@
-export type PositionCompetitor = {
-  id: string
-  name: string
-  position: string
-  ovr: number
-  form: number
-}
+import type { PositionCompetitor } from '../../domain/club/model'
+export type { PositionCompetitor } from '../../domain/club/model'
 
 const names = ['Артём Соколов','Максим Волков','Даниил Орлов','Егор Миронов','Кирилл Фомин','Илья Захаров','Матвей Крылов','Роман Белов','Никита Павлов','Алексей Громов','Тимур Егоров','Лев Кузнецов']
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
