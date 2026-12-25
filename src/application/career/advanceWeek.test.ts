@@ -17,6 +17,8 @@ const baseCareer = {
   skills: { speed: 60 },
   skillProgress: {},
   fatigue: 0,
+  ratingHistory: [{ week: 1, from: null, to: 56, change: 0, reason: 'Стартовый рейтинг' }],
+  trainingSituationHistory: [],
   weeklyTraining: createWeeklyTraining({ position: 'Центральный нападающий', week: 1, fatigue: 0 }),
   squad: 'Академия',
   week: 1,
