@@ -2,7 +2,6 @@ import type { Career, CareerStats } from '../../domain/career/model'
 import type { Position } from '../../domain/player/model'
 import type { PositionCompetitor } from '../../domain/club/model'
 import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../data/playerSkills'
-import { createWeeklyTraining } from '../../game-engine/training/trainingEngine'
 
 export const CAREER_STORAGE_KEY = 'podkat-career-v3'
 export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
@@ -13,6 +12,7 @@ type LegacyCareer = Partial<Career> & { position?:string; stats?:CareerStats; sk
 type MigrationDependencies = {
  calculateOvr:(skills:Record<string,number>,position:Position)=>number
  createPositionCompetition:(position:Position,playerOvr:number)=>PositionCompetitor[]
+ createWeeklyTraining:(career:Pick<Career,'position'|'week'|'fatigue'>,completed?:boolean)=>Career['weeklyTraining']
 }
 const defaultAvatar:Career['avatar']={hair:'Короткая',hairColor:'Тёмный',skin:'Средний',face:'Обычное',facialHair:'Без бороды',body:'Атлетичное'}
 const validPositions:Position[]=['Вратарь','Центральный защитник','Левый защитник','Правый защитник','Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник','Левый вингер','Правый вингер','Центральный нападающий']
@@ -33,7 +33,7 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const completed=Boolean(old.trained||old.matchPlayed)
  const weeklyTraining=old.weeklyTraining?.plan
   ? {...old.weeklyTraining,completed:old.weeklyTraining.completed||completed,situation:completed?null:old.weeklyTraining.situation}
-  : createWeeklyTraining({...normalized,fatigue},completed)
+  : deps.createWeeklyTraining({...normalized,fatigue},completed)
  return {...normalized,fatigue,skillProgress,weeklyTraining}
 }
 function decodeVersionedSave(value:unknown,version:number):Career|null{
