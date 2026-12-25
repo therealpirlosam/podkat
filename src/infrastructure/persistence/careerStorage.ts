@@ -108,13 +108,23 @@ function decodeVersionedSave(value: unknown): Career | null {
 
 /** Loads v2 first; if absent, migrates the original unversioned v1 save in memory. */
 export function loadCareer(storage: Storage, deps: MigrationDependencies): Career | null {
+  let currentRaw: string | null
   try {
-    const currentRaw = storage.getItem(CAREER_STORAGE_KEY)
-    if (currentRaw) {
+    currentRaw = storage.getItem(CAREER_STORAGE_KEY)
+  } catch {
+    return null
+  }
+
+  if (currentRaw) {
+    try {
       const current = decodeVersionedSave(JSON.parse(currentRaw) as unknown)
       if (current) return current
+    } catch {
+      // A damaged current save must not prevent recovery from the retained v1 backup.
     }
+  }
 
+  try {
     const legacyRaw = storage.getItem(LEGACY_CAREER_STORAGE_KEY)
     if (!legacyRaw) return null
 
