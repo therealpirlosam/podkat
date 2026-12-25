@@ -4,6 +4,12 @@ import type { PositionCompetitor } from '../club/model'
 
 export type CareerStats = { speed:number; shooting:number; passing:number; dribbling:number; defending:number; physical:number; tactical:number }
 export type EventItem = { id:number; week:number; title:string; description:string; kind:'match'|'training'|'career' }
+export type LifeRelationship = 'family'|'friends'|'team'
+export type LifeEventEffect = { familyBond?:number; friendship?:number; teamChemistry?:number; morale?:number; fatigue?:number; coachTrust?:number }
+export type LifeEventChoice = { id:string; label:string; description:string; effects:LifeEventEffect }
+export type LifeEvent = { id:string; week:number; category:LifeRelationship; title:string; description:string; choices:LifeEventChoice[]; cooldownWeeks:number }
+export type LifeEventHistoryItem = { id:string; week:number; title:string; choiceLabel:string; outcome:string }
+export type LifeState = { familyBond:number; friendship:number; teamChemistry:number; recentEventIds:string[]; eventCooldowns:Record<string,number>; lastEventWeek:number; pendingEvent:LifeEvent|null; history:LifeEventHistoryItem[] }
 export type RatingHistoryItem = { week:number; from:number|null; to:number; change:number; reason:string }
 export type TrainingChoice = { id:string; label:string; description:string; progressMultiplier:number; fatigueDelta:number; trustDelta:number; moraleDelta:number }
 export type TrainingSituation = { id:string; title:string; description:string; choices:TrainingChoice[] }
