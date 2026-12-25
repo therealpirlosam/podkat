@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import type {Career} from '../../domain/career/model'
-import {CAREER_SCHEMA_VERSION,CAREER_STORAGE_KEY,LEGACY_CAREER_STORAGE_KEY,PREVIOUS_CAREER_STORAGE_KEY,SECOND_PREVIOUS_CAREER_STORAGE_KEY,THIRD_PREVIOUS_CAREER_STORAGE_KEY,loadCareer,saveCareer} from './careerStorage'
+import {CAREER_SCHEMA_VERSION,CAREER_STORAGE_KEY,LEGACY_CAREER_STORAGE_KEY,PREVIOUS_CAREER_STORAGE_KEY,THIRD_PREVIOUS_CAREER_STORAGE_KEY,loadCareer,saveCareer} from './careerStorage'
 import {calculateOvr} from '../../game-engine/player/calculateOvr'
 import {createPositionCompetition} from '../../features/squad-competition/competition'
 import {createWeeklyTraining} from '../../game-engine/training/trainingEngine'
