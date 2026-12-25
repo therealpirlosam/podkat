@@ -125,3 +125,7 @@ The career ladder has four stages: Academy, Youth Team, Reserve Team and First T
 ## Position competition
 
 The club screen includes a fictional depth chart for the player's position. Three generated competitors have a stable saved identity, OVR and form. The player's ranking combines OVR, current form and coach trust; rival ranking combines OVR and form. The ranking adjusts the player's appearance and starting probabilities in the match simulator. Existing saves are migrated by generating competitors once when the roster field is absent. This is fictional prototype data, not a real club roster.
+
+## Актуальная дорожная карта
+
+Полный аудит текущего прототипа, целевые архитектурные слои, этапы разработки и отложенные задачи описаны в [ROADMAP.md](./ROADMAP.md). Ближайшая работа — стабилизация модели карьеры и версионированного сохранения без сброса существующих карьер. Переработка аватара намеренно отложена и не входит в ближайший этап.
