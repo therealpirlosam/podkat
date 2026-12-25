@@ -15,22 +15,6 @@ function skillsForPlan(category:TrainingPlan['category'],position:Career['positi
  if(category==='Физика')return ['stamina','strength','acceleration']
  return position==='Центральный нападающий'?['finishing','shooting','positioning']:['shortPassing','crossing','dribbling']
 }
-function situationFor(career:Pick<Career,'week'|'fatigue'>):WeeklyTrainingState['situation']{
- if(career.fatigue>=58)return {id:'recovery-check',title:'Тренер замечает усталость',description:'После последних нагрузок ты выглядишь уставшим. Тренер предлагает скорректировать занятие.',choices:[
-  {id:'recover',label:'Прислушаться к штабу',description:'Снизить нагрузку и качественно восстановиться.',progressMultiplier:.75,fatigueDelta:-18,trustDelta:2,moraleDelta:1},
-  {id:'push',label:'Попросить полноценную работу',description:'Получить больше практики, но накопить усталость.',progressMultiplier:1.25,fatigueDelta:12,trustDelta:1,moraleDelta:0}
- ]}
- if(career.week%3===0)return {id:'training-duel',title:'Конкурент задаёт темп',description:'На двустороннем упражнении игрок твоей позиции действует особенно уверенно. Как ответишь?',choices:[
-  {id:'compete',label:'Принять вызов',description:'Работать интенсивнее и побороться за внимание тренера.',progressMultiplier:1.35,fatigueDelta:12,trustDelta:2,moraleDelta:1},
-  {id:'focus',label:'Сосредоточиться на задании',description:'Не отвлекаться и выполнить установку штаба.',progressMultiplier:1.05,fatigueDelta:3,trustDelta:2,moraleDelta:0},
-  {id:'tilt',label:'Раздражённо спорить',description:'Выплеснуть эмоции вместо спокойной работы.',progressMultiplier:.65,fatigueDelta:2,trustDelta:-3,moraleDelta:-2}
- ]}
- if(career.week%5===0)return {id:'coach-feedback',title:'Разговор с тренером',description:'Тренер указывает на ошибку в твоём последнем матче и просит уделить ей внимание.',choices:[
-  {id:'accept',label:'Принять замечание',description:'Спокойно разобрать ошибку и поработать над ней.',progressMultiplier:1.15,fatigueDelta:2,trustDelta:3,moraleDelta:0},
-  {id:'defend',label:'Объяснить свою позицию',description:'Отстоять мнение, но рискнуть испортить разговор.',progressMultiplier:.9,fatigueDelta:1,trustDelta:-2,moraleDelta:1}
- ]}
- return null
-}
 type SituationContext = Pick<Career,'week'|'fatigue'|'position'|'coachTrust'|'form'|'ovr'|'appearances'|'traits'|'squad'|'lastMatch'>
 type SituationTemplate = { id:string; title:string; description:string; eligible:(career:SituationContext)=>boolean; choices:TrainingChoice[] }
 const situations:SituationTemplate[]=[
