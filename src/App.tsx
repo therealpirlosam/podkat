@@ -28,7 +28,7 @@ function App(){
   if(!career||career.trained||career.matchPlayed)return
   const label=[...FIELD_SKILLS,...GOALKEEPER_SKILLS].find(x=>x[0]===key)?.[1]||''
   const updatedSkills={...career.skills,[key]:Math.min(99,(career.skills[key]||40)+1)}
-  const legacyKey:Record<string,keyof Stats>={speed:'speed',shooting:'shooting',shortPassing:'passing',dribbling:'dribbling',tackling:'defending',strength:'physical',positioning:'tactical'}
+  const legacyKey:Record<string,keyof CareerStats>={speed:'speed',shooting:'shooting',shortPassing:'passing',dribbling:'dribbling',tackling:'defending',strength:'physical',positioning:'tactical'}
   const updatedStats={...career.stats,...(legacyKey[key]?{[legacyKey[key]]:updatedSkills[key]}:{})}
   setCareer({...career,skills:updatedSkills,stats:updatedStats,ovr:calculateOvr(updatedSkills,career.position),form:Math.min(100,career.form+3),morale:Math.min(100,career.morale+2),coachTrust:Math.min(95,career.coachTrust+1),trained:true,events:[{id:id(),week:career.week,title:'Тренировка завершена',description:'Индивидуальная работа: '+label+'. Навык улучшен на 1 пункт.',kind:'training'},...career.events]})
   setNotice('Тренировка проведена. Навык улучшен на 1 пункт.')
