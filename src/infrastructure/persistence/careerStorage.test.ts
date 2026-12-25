@@ -3,8 +3,9 @@ import type {Career} from '../../domain/career/model'
 import {CAREER_SCHEMA_VERSION,CAREER_STORAGE_KEY,LEGACY_CAREER_STORAGE_KEY,PREVIOUS_CAREER_STORAGE_KEY,loadCareer,saveCareer} from './careerStorage'
 import {calculateOvr} from '../../game-engine/player/calculateOvr'
 import {createPositionCompetition} from '../../features/squad-competition/competition'
+import {createWeeklyTraining} from '../../game-engine/training/trainingEngine'
 function createMemoryStorage():Storage{const values=new Map<string,string>();return {get length(){return values.size},clear:()=>values.clear(),getItem:(key:string)=>values.get(key)??null,key:(index:number)=>[...values.keys()][index]??null,removeItem:(key:string)=>{values.delete(key)},setItem:(key:string,value:string)=>{values.set(key,String(value))}} as Storage}
-const dependencies={calculateOvr,createPositionCompetition}
+const dependencies={calculateOvr,createPositionCompetition,createWeeklyTraining}
 const legacySave={firstName:'Алексей',lastName:'Тестов',nationality:'Россия',city:'Калуга',position:'Нападающий',foot:'Правая',origin:'Выпускник академии',traits:['Командный игрок','Лидер','Хладнокровный'],club:'Тестовый клуб',squad:'Молодёжная команда',week:7,age:16,stats:{speed:61,shooting:64,passing:58,dribbling:60,defending:42,physical:55,tactical:57},ovr:58,potential:83,form:68,morale:72,appearances:3,goals:1,assists:2,events:[],trained:false,matchPlayed:false}
 const v2Career={...legacySave,position:'Центральный нападающий',skills:{finishing:62,speed:61},stats:legacySave.stats,avatar:{hair:'Короткая',hairColor:'Тёмный',skin:'Средний',face:'Обычное',facialHair:'Без бороды',body:'Атлетичное'},coachTrust:62,competitors:[],trained:true,matchPlayed:false}
 describe('career save migration to v3',()=>{
