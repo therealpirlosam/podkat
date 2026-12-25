@@ -2,7 +2,7 @@ import type { AvatarOptions, Position } from '../../features/career-creation/Car
 import type { SimulatedMatch } from '../../features/match-simulation/simulateMatch'
 import type { PositionCompetitor } from '../../features/squad-competition/competition'
 
-export type Stats = {
+export type CareerStats = {
   speed: number
   shooting: number
   passing: number
@@ -40,7 +40,7 @@ export type Career = {
   squad: string
   week: number
   age: number
-  stats: Stats
+  stats: CareerStats
   ovr: number
   potential: number
   form: number
