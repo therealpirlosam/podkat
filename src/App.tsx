@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Career, EventItem } from './domain/career/model'
+import type { Career, CareerStats, EventItem } from './domain/career/model'
 import { clearCareer, loadCareer, saveCareer } from './infrastructure/persistence/careerStorage'
 import CareerCreator, { Avatar, FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr, type PlayerDraft, type Position } from './features/career-creation/CareerCreator'
 import { simulateMatch } from './features/match-simulation/simulateMatch'
@@ -20,7 +20,7 @@ function App(){
  const competition=career?getCompetitionStatus(career.ovr,career.form,career.coachTrust,career.competitors):null
  const promotionInfo=career?getPromotionProgress({squad:career.squad,age:career.age,ovr:career.ovr,coachTrust:career.coachTrust,form:career.form,appearances:career.appearances,playedLastMatch:Boolean(career.matchPlayed&&career.lastMatch&&career.lastMatch.week===career.week&&career.lastMatch.minutesPlayed>0)}):null
  const createFromDraft=(draft:PlayerDraft)=>{
-  const s:Stats={speed:draft.skills.speed||40,shooting:draft.skills.shooting||40,passing:draft.skills.shortPassing||40,dribbling:draft.skills.dribbling||40,defending:draft.skills.tackling||40,physical:draft.skills.strength||40,tactical:draft.skills.positioning||40}
+  const s:CareerStats={speed:draft.skills.speed||40,shooting:draft.skills.shooting||40,passing:draft.skills.shortPassing||40,dribbling:draft.skills.dribbling||40,defending:draft.skills.tackling||40,physical:draft.skills.strength||40,tactical:draft.skills.positioning||40}
   setCareer({firstName:draft.firstName,lastName:draft.lastName,nationality:draft.nationality,city:draft.city,position:draft.position as Position,foot:draft.foot,origin:draft.origin,traits:draft.traits,club:draft.club,avatar:draft.avatar,skills:draft.skills,ovr:Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position))),squad:draft.origin==='Выпускник академии'?'Молодёжная команда':'Академия',week:1,age:16,stats:s,potential:72+Math.floor(Math.random()*19),form:65,morale:70,coachTrust:draft.origin==='Выпускник академии'?62:58,appearances:0,goals:0,assists:0,trained:false,matchPlayed:false,lastMatch:null,competitors:createPositionCompetition(draft.position,Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position)))),events:[{id:id(),week:1,title:'Первый день в клубе',description:'Ты подписал молодёжное соглашение. Теперь всё зависит от работы на поле.',kind:'career'}]})
   setTab('overview');setNotice('Карьера создана. Добро пожаловать в команду!')
  }
