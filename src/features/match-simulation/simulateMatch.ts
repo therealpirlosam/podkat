@@ -11,6 +11,7 @@ export type MatchSimulationInput = {
   ovr: number
   form: number
   morale: number
+  fatigue: number
   coachTrust: number
   traits: string[]
   squad: string
@@ -69,12 +70,13 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
 
   const isGoalkeeper = input.position === 'Вратарь'
-  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025), 0.22, 0.94)
+  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025) - input.fatigue * 0.003, 0.12, 0.94)
   const competitionAdjustment = ((input.competitionRank ?? 2) - 2) * -0.035
   const played = Math.random() < clamp(starterChance + competitionAdjustment, 0.15, 0.96)
-  const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012, 0.12, 0.92)
+  const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012 - input.fatigue * 0.002, 0.08, 0.92)
   const startsMatch = played && Math.random() < clamp(starterRoleChance + competitionAdjustment * 1.4, 0.1, 0.95)
-  const minutesPlayed = !played ? 0 : Math.round(startsMatch ? randomBetween(55, 90) : randomBetween(12, 38))
+  const fatigueMinutesPenalty = Math.min(18, Math.round(input.fatigue * 0.16))
+  const minutesPlayed = !played ? 0 : Math.max(8, Math.round((startsMatch ? randomBetween(55, 90) : randomBetween(12, 38)) - fatigueMinutesPenalty))
   const timeFactor = minutesPlayed / 90
   const hasTrait = (trait: string) => input.traits.includes(trait)
 
@@ -95,8 +97,9 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
         ? input.skills.tackling || 40
         : input.skills.shortPassing || 40
   const skillBoost = (keySkill - 50) * 0.012
+  const fatigueRatingPenalty = input.fatigue * 0.006
   const rating = played
-    ? Math.round(clamp(6.15 + resultBoost + playerGoals * 0.9 + playerAssists * 0.58 + skillBoost + (input.form - 60) * 0.012 + randomBetween(-0.55, 0.55), 4.5, 9.8) * 10) / 10
+    ? Math.round(clamp(6.15 + resultBoost + playerGoals * 0.9 + playerAssists * 0.58 + skillBoost + (input.form - 60) * 0.012 - fatigueRatingPenalty + randomBetween(-0.55, 0.55), 4.5, 9.8) * 10) / 10
     : null
 
   const drafts: Omit<MatchTimelineEvent, 'id' | 'score'>[] = [
