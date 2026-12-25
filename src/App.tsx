@@ -1,36 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { Career, EventItem } from './domain/career/model'
+import { clearCareer, loadCareer, saveCareer } from './infrastructure/persistence/careerStorage'
 import CareerCreator, { Avatar, FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr, type PlayerDraft, type Position, type AvatarOptions } from './features/career-creation/CareerCreator'
 import { simulateMatch, type SimulatedMatch } from './features/match-simulation/simulateMatch'
 import { evaluatePromotion, getPromotionProgress, squadStageIndex } from './features/career-progression/progressCareer'
 import { createPositionCompetition, getCompetitionStatus, type PositionCompetitor } from './features/squad-competition/competition'
 
 type Tab = 'overview' | 'player' | 'club' | 'calendar' | 'training'
-type Stats = { speed:number; shooting:number; passing:number; dribbling:number; defending:number; physical:number; tactical:number }
-type EventItem = { id:number; week:number; title:string; description:string; kind:'match'|'training'|'career' }
-type Career = { firstName:string; lastName:string; nationality:string; city:string; position:Position; foot:string; origin:string; traits:[string,string,string]; club:string; avatar:AvatarOptions; skills:Record<string,number>; squad:string; week:number; age:number; stats:Stats; ovr:number; potential:number; form:number; morale:number; coachTrust:number; appearances:number; goals:number; assists:number; events:EventItem[]; trained:boolean; matchPlayed:boolean; lastMatch?:SimulatedMatch|null; competitors:PositionCompetitor[] }
-const SAVE_KEY='podkat-career-v1'
 const skillGroups=(position:Position):{title:string;skills:[string,string][]}[]=>position==='Вратарь'?[{title:'Вратарские навыки',skills:GOALKEEPER_SKILLS}]:[{title:'Атака',skills:FIELD_SKILLS.slice(0,9)},{title:'Защита',skills:FIELD_SKILLS.slice(9,14)},{title:'Физика и техника',skills:FIELD_SKILLS.slice(14)}]
 const id=()=>Date.now()+Math.floor(Math.random()*999)
-const fallbackAvatar:AvatarOptions={hair:'Короткая',hairColor:'Тёмный',skin:'Средний',face:'Обычное',facialHair:'Без бороды',body:'Атлетичное'}
 const squadRole=(trust:number)=>trust>=78?'Игрок основы':trust>=62?'Ротация':trust>=45?'Запасной':'Молодой игрок'
 const squadStages=['Академия','Молодёжная команда','Резервная команда','Основной состав']
-function load():Career|null{
- try{
-  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null
-  const old=JSON.parse(raw) as Partial<Career>&{position?:string;stats?:Stats;skills?:Record<string,number>}
-  const positionMap:Record<string,Position>={'Нападающий':'Центральный нападающий','Вингер':'Правый вингер','Защитник':'Центральный защитник'}
-  const position=(old.position&&(['Вратарь','Центральный защитник','Левый защитник','Правый защитник','Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник','Левый вингер','Правый вингер','Центральный нападающий'] as string[]).includes(old.position)?old.position as Position:positionMap[old.position||'']||'Центральный нападающий')
-  const skills:Record<string,number>={...Object.fromEntries([...FIELD_SKILLS,...GOALKEEPER_SKILLS].map(([key])=>[key,40])),...(old.skills||{})}
-  if(!old.skills&&old.stats){skills.speed=old.stats.speed;skills.shooting=old.stats.shooting;skills.shortPassing=old.stats.passing;skills.dribbling=old.stats.dribbling;skills.tackling=old.stats.defending;skills.strength=old.stats.physical;skills.positioning=old.stats.tactical}
-  const stats:Stats=old.stats||{speed:skills.speed,shooting:skills.shooting,passing:skills.shortPassing,dribbling:skills.dribbling,defending:skills.tackling,physical:skills.strength,tactical:skills.positioning}
-  return {...old,nationality:old.nationality||'Россия',position,avatar:old.avatar||fallbackAvatar,skills,stats,coachTrust:old.coachTrust??(old.squad==='Молодёжная команда'?62:58),lastMatch:old.lastMatch?{...old.lastMatch,timeline:old.lastMatch.timeline||[]}:null,competitors:old.competitors||createPositionCompetition(position,old.ovr??55),ovr:old.ovr??Math.max(50,Math.min(60,calculateOvr(skills,position)))} as Career
- }catch{return null}
-}
 function App(){
- const [career,setCareer]=useState<Career|null>(()=>load())
+ const [career,setCareer]=useState<Career|null>(()=>loadCareer(localStorage,{calculateOvr,createPositionCompetition}))
  const [tab,setTab]=useState<Tab>('overview')
  const [notice,setNotice]=useState('')
- useEffect(()=>{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)},[career])
+ useEffect(()=>{if(career)saveCareer(localStorage,career)},[career])
  const ovr=useMemo(()=>career?career.ovr:0,[career])
  const competition=career?getCompetitionStatus(career.ovr,career.form,career.coachTrust,career.competitors):null
  const promotionInfo=career?getPromotionProgress({squad:career.squad,age:career.age,ovr:career.ovr,coachTrust:career.coachTrust,form:career.form,appearances:career.appearances,playedLastMatch:Boolean(career.matchPlayed&&career.lastMatch&&career.lastMatch.week===career.week&&career.lastMatch.minutesPlayed>0)}):null
@@ -86,7 +71,7 @@ function App(){
   setCareer({...career,squad:promotion?.to??career.squad,week:w,age:16+Math.floor((w-1)/52),trained:false,matchPlayed:false,events:[...(promotionEvent?[promotionEvent]:[]),weekEvent,...career.events]})
   setNotice(promotion?'Повышение! Теперь ты в команде: '+promotion.to+'.':'Новая неделя началась.')
  }
- const reset=()=>{if(window.confirm('Удалить текущую карьеру и перейти к созданию новой?')){setCareer(null);setTab('overview')}}
+ const reset=()=>{if(window.confirm('Удалить текущую карьеру и перейти к созданию новой?')){clearCareer(localStorage);setCareer(null);setTab('overview')}}
  const nav:[Tab,string,string][]=[['overview','⌂','Главная'],['player','◉','Футболист'],['club','⚑','Мой клуб'],['calendar','▦','Календарь'],['training','↗','Тренировки']]
  if(!career)return <CareerCreator onStartOver={()=>{}} onCreate={createFromDraft}/>
  return <main className="game-shell"><aside className="sidebar"><div className="game-logo"><span className="brand-symbol">П</span>ПОДКАТ<span className="lime">.</span></div><small className="side-label">КАРЬЕРА</small><nav>{nav.map(([key,icon,label])=><button key={key} className={tab===key?'nav-link active':'nav-link'} onClick={()=>setTab(key)}><span>{icon}</span>{label}</button>)}</nav><div className="side-bottom"><div className="club-mini"><div className="crest">{career.club[0]}</div><div><b>{career.club}</b><small>{career.squad}</small></div></div><button className="reset" onClick={reset}>Новая карьера ↗</button><small className="version">PODKAT CAREER · ALPHA 0.1</small></div></aside>
