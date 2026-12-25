@@ -41,5 +41,7 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+      - name: Run unit tests
+        run: npm test
       - name: Type check and production build
         run: npm run build
