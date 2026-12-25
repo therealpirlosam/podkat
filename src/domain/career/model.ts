@@ -1,6 +1,6 @@
-import type { AvatarOptions, Position } from '../../features/career-creation/CareerCreator'
-import type { SimulatedMatch } from '../../features/match-simulation/simulateMatch'
-import type { PositionCompetitor } from '../../features/squad-competition/competition'
+import type { AvatarOptions, Position } from '../player/model'
+import type { SimulatedMatch } from '../match/model'
+import type { PositionCompetitor } from '../club/model'
 
 export type CareerStats = {
   speed: number
