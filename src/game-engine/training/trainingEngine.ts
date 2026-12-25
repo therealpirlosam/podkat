@@ -31,12 +31,66 @@ function situationFor(career:Pick<Career,'week'|'fatigue'>):WeeklyTrainingState[
  ]}
  return null
 }
-export function createWeeklyTraining(career:Pick<Career,'position'|'week'|'fatigue'>,completed=false):WeeklyTrainingState{
+type SituationContext = Pick<Career,'week'|'fatigue'|'position'|'coachTrust'|'form'|'ovr'|'appearances'|'traits'|'squad'|'lastMatch'>
+type SituationTemplate = { id:string; title:string; description:string; eligible:(career:SituationContext)=>boolean; choices:TrainingChoice[] }
+const situations:SituationTemplate[]=[
+ {id:'training-duel',title:'Конкурент задаёт темп',description:'На двустороннем упражнении игрок твоей позиции действует особенно уверенно. Как ответишь?',eligible:c=>c.week>1&&c.week%4!==1,choices:[
+  {id:'compete',label:'Принять вызов',description:'Работать интенсивнее и побороться за внимание тренера.',progressMultiplier:1.35,fatigueDelta:12,trustDelta:2,moraleDelta:1},
+  {id:'focus',label:'Сосредоточиться на задании',description:'Не отвлекаться и выполнить установку штаба.',progressMultiplier:1.05,fatigueDelta:3,trustDelta:2,moraleDelta:0},
+  {id:'tilt',label:'Раздражённо спорить',description:'Выплеснуть эмоции вместо спокойной работы.',progressMultiplier:.65,fatigueDelta:2,trustDelta:-3,moraleDelta:-2}]},
+ {id:'coach-feedback',title:'Разбор ошибки с тренером',description:'Тренер возвращается к эпизоду прошлого матча и предлагает разобрать твоё решение.',eligible:c=>Boolean(c.lastMatch),choices:[
+  {id:'accept',label:'Внимательно разобрать эпизод',description:'Признать недочёт и закрепить правильное решение.',progressMultiplier:1.2,fatigueDelta:2,trustDelta:3,moraleDelta:0},
+  {id:'defend',label:'Объяснить свою позицию',description:'Отстоять мнение, но рискнуть испортить разговор.',progressMultiplier:.9,fatigueDelta:1,trustDelta:-2,moraleDelta:1}]},
+ {id:'recovery-check',title:'Тренер замечает усталость',description:'После последних нагрузок ты выглядишь уставшим. Тренер предлагает скорректировать занятие.',eligible:c=>c.fatigue>=58,choices:[
+  {id:'recover',label:'Прислушаться к штабу',description:'Снизить нагрузку и качественно восстановиться.',progressMultiplier:.75,fatigueDelta:-18,trustDelta:2,moraleDelta:1},
+  {id:'push',label:'Попросить полноценную работу',description:'Получить больше практики, но накопить усталость.',progressMultiplier:1.25,fatigueDelta:12,trustDelta:1,moraleDelta:0}]},
+ {id:'extra-session',title:'Дополнительная работа после занятия',description:'Ассистент тренера предлагает остаться на поле и отработать несколько игровых эпизодов.',eligible:c=>c.fatigue<48&&c.week>1,choices:[
+  {id:'stay',label:'Остаться и поработать',description:'Дополнительные повторения ускорят развитие, но потребуют сил.',progressMultiplier:1.35,fatigueDelta:10,trustDelta:2,moraleDelta:1},
+  {id:'schedule',label:'Внести работу в личный план',description:'Не перегружаться сегодня и выполнить задание отдельно.',progressMultiplier:1.05,fatigueDelta:1,trustDelta:1,moraleDelta:0}]},
+ {id:'video-review',title:'Видеоразбор соперника',description:'Штаб показывает эпизоды будущего соперника и просит обратить внимание на его слабые места.',eligible:c=>Boolean(c.lastMatch)&&c.week%3!==0,choices:[
+  {id:'study',label:'Изучить детали',description:'Лучше читать игру и быстрее принимать решения.',progressMultiplier:1.2,fatigueDelta:0,trustDelta:2,moraleDelta:1},
+  {id:'skim',label:'Ограничиться основными моментами',description:'Сохранить силы, но получить меньше пользы от разбора.',progressMultiplier:.9,fatigueDelta:-1,trustDelta:0,moraleDelta:0}]},
+ {id:'captain-request',title:'Просьба капитана',description:'Капитан просит помочь молодым игрокам освоить упражнение. Тренер наблюдает за твоей реакцией.',eligible:c=>c.week>2,choices:[
+  {id:'help',label:'Помочь партнёрам',description:'Укрепить командные связи и показать ответственность.',progressMultiplier:1.05,fatigueDelta:2,trustDelta:3,moraleDelta:2},
+  {id:'focus-own',label:'Сосредоточиться на своей работе',description:'Не распыляться и выполнить личное задание.',progressMultiplier:1.15,fatigueDelta:1,trustDelta:0,moraleDelta:0}]},
+ {id:'set-piece',title:'Шанс на стандартные положения',description:'Тренер предлагает дополнительно отработать стандарты. Возможно, в следующем матче появится новая роль.',eligible:c=>c.position!=='Вратарь'&&c.week>2,choices:[
+  {id:'volunteer',label:'Вызваться исполнителем',description:'Получить дополнительную практику и внимание штаба.',progressMultiplier:1.25,fatigueDelta:5,trustDelta:2,moraleDelta:1},
+  {id:'routine',label:'Отработать базовые задачи',description:'Спокойно улучшить качество исполнения.',progressMultiplier:1.05,fatigueDelta:2,trustDelta:1,moraleDelta:0}]},
+ {id:'goalkeeper-distribution',title:'Начало атаки от вратаря',description:'Тренер вратарей хочет улучшить твои решения при начале атаки и игре ногами.',eligible:c=>c.position==='Вратарь',choices:[
+  {id:'short-build',label:'Работать над коротким пасом',description:'Улучшить точность и спокойствие при розыгрыше.',progressMultiplier:1.2,fatigueDelta:2,trustDelta:2,moraleDelta:0},
+  {id:'long-build',label:'Тренировать длинную передачу',description:'Рискнуть сложными передачами и расширить арсенал.',progressMultiplier:1.15,fatigueDelta:4,trustDelta:1,moraleDelta:1}]},
+ {id:'coach-praise',title:'Похвала тренерского штаба',description:'После последних выступлений тренер отмечает твой прогресс и предлагает более сложное упражнение.',eligible:c=>c.form>=72&&c.coachTrust>=60,choices:[
+  {id:'challenge',label:'Взяться за сложное задание',description:'Проверить себя на более высоком уровне.',progressMultiplier:1.3,fatigueDelta:7,trustDelta:2,moraleDelta:2},
+  {id:'steady',label:'Продолжить в привычном темпе',description:'Закрепить стабильность без лишнего риска.',progressMultiplier:1.05,fatigueDelta:1,trustDelta:1,moraleDelta:1}]},
+ {id:'position-switch',title:'Новая роль в упражнении',description:'Ассистент предлагает попробовать непривычную роль в игровом упражнении, чтобы лучше понимать партнёров.',eligible:c=>c.week>4,choices:[
+  {id:'try-role',label:'Попробовать новую роль',description:'Получить нестандартный опыт и расширить понимание игры.',progressMultiplier:1.2,fatigueDelta:4,trustDelta:2,moraleDelta:1},
+  {id:'keep-role',label:'Отточить свою позицию',description:'Сфокусироваться на профильных действиях.',progressMultiplier:1.1,fatigueDelta:2,trustDelta:1,moraleDelta:0}]},
+ {id:'equipment-delay',title:'Сбой в расписании',description:'Поле занято другой группой, и штаб меняет порядок занятия. Можно использовать паузу с пользой.',eligible:c=>c.week>3,choices:[
+  {id:'mobility',label:'Поработать над мобильностью',description:'Лёгкая дополнительная работа без большой нагрузки.',progressMultiplier:1.05,fatigueDelta:-2,trustDelta:1,moraleDelta:0},
+  {id:'wait',label:'Дождаться основного занятия',description:'Сохранить силы и не менять привычный план.',progressMultiplier:.95,fatigueDelta:0,trustDelta:0,moraleDelta:0}]},
+ {id:'teammate-conflict',title:'Спор с партнёром',description:'Партнёр резко реагирует на твою ошибку в упражнении. Нужно решить, как продолжить работу.',eligible:c=>c.week>3,choices:[
+  {id:'deescalate',label:'Спокойно обсудить эпизод',description:'Сохранить рабочие отношения и вернуться к заданию.',progressMultiplier:1.1,fatigueDelta:1,trustDelta:2,moraleDelta:1},
+  {id:'retort',label:'Ответить резко',description:'Выплеснуть раздражение и осложнить взаимодействие.',progressMultiplier:.85,fatigueDelta:2,trustDelta:-2,moraleDelta:-2}]},
+ {id:'scout-observation',title:'На тренировке присутствует селекционер',description:'За занятием наблюдает представитель клуба. Это не обещание перехода, но возможность показать себя.',eligible:c=>c.squad==='Резервная команда'||c.squad==='Основной состав',choices:[
+  {id:'show-quality',label:'Показать максимум',description:'Взять инициативу и выполнить сложные эпизоды.',progressMultiplier:1.25,fatigueDelta:6,trustDelta:1,moraleDelta:2},
+  {id:'stay-disciplined',label:'Строго следовать плану',description:'Показать надёжность и тактическую дисциплину.',progressMultiplier:1.1,fatigueDelta:2,trustDelta:2,moraleDelta:0}]}
+]
+function situationFor(career:SituationContext,history:string[]):WeeklyTrainingState['situation']{
+ if(career.week===1)return null
+ const eligible=situations.filter(item=>item.eligible(career))
+ const fresh=eligible.filter(item=>!history.slice(-4).includes(item.id))
+ const pool=fresh.length?fresh:eligible
+ if(!pool.length)return null
+ const seed=Math.abs(career.week*31+career.fatigue*7+career.coachTrust*13+career.form*17+career.ovr*19+career.appearances*23)
+ const selected=pool[seed%pool.length]
+ return {id:selected.id,title:selected.title,description:selected.description,choices:selected.choices}
+}
+export function createWeeklyTraining(career:SituationContext & {trainingSituationHistory?:string[]},completed=false):WeeklyTrainingState{
  const category:TrainingPlan['category']=career.fatigue>=72?'Восстановление':(['Техника','Тактика','Физика','Игровая практика'] as const)[(career.week-1)%4]
  const intensity:TrainingPlan['intensity']=category==='Восстановление'?1:career.fatigue>=55?1:category==='Физика'?3:2
  const titles:Record<TrainingPlan['category'],string>={'Техника':'Работа с мячом','Тактика':'Позиция и чтение игры','Физика':'Скорость и выносливость','Игровая практика':'Упражнения в игровых условиях','Восстановление':'Восстановительная сессия'}
  const descriptions:Record<TrainingPlan['category'],string>={'Техника':'Штаб подготовил упражнения на контроль мяча, первый пас и качество действий под давлением.','Тактика':'Разбор игровых эпизодов, выбор позиции и взаимодействие с партнёрами.','Физика':'Интенсивная работа над выносливостью, силой и ускорением.','Игровая практика':'Двусторонняя игра и упражнения, приближённые к матчу.','Восстановление':'Сниженная нагрузка: мобильность, лёгкая работа и восстановление после накопленной усталости.'}
- return {plan:{week:career.week,category,title:titles[category],description:descriptions[category],intensity,targetSkills:skillsForPlan(category,career.position)},situation:completed?null:situationFor(career),completed,choiceId:null,outcome:null}
+ return {plan:{week:career.week,category,title:titles[category],description:descriptions[category],intensity,targetSkills:skillsForPlan(category,career.position)},situation:completed?null:situationFor(career,career.trainingSituationHistory??[]),completed,choiceId:null,outcome:null}
 }
 function updateStats(career:Career,skills:Record<string,number>):Career['stats']{
  const map:Record<string,keyof Career['stats']>={speed:'speed',shooting:'shooting',shortPassing:'passing',dribbling:'dribbling',tackling:'defending',strength:'physical',positioning:'tactical'}
