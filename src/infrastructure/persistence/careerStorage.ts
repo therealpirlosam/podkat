@@ -1,7 +1,7 @@
 import type { Career, CareerStats } from '../../domain/career/model'
-import type { Position } from '../../features/career-creation/CareerCreator'
-import { FIELD_SKILLS, GOALKEEPER_SKILLS, calculateOvr } from '../../features/career-creation/CareerCreator'
-import { createPositionCompetition } from '../../features/squad-competition/competition'
+import type { Position } from '../../domain/player/model'
+import type { PositionCompetitor } from '../../domain/club/model'
+import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../features/career-creation/CareerCreator'
 
 export const CAREER_STORAGE_KEY = 'podkat-career-v2'
 export const LEGACY_CAREER_STORAGE_KEY = 'podkat-career-v1'
@@ -14,8 +14,8 @@ type LegacyCareer = Partial<Career> & {
 }
 
 type MigrationDependencies = {
-  calculateOvr: typeof calculateOvr
-  createPositionCompetition: typeof createPositionCompetition
+  calculateOvr: (skills: Record<string, number>, position: Position) => number
+  createPositionCompetition: (position: Position, playerOvr: number) => PositionCompetitor[]
 }
 
 const defaultAvatar: Career['avatar'] = {
