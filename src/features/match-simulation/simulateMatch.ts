@@ -1,3 +1,4 @@
+import type { Position } from '../../domain/player/model'
 import type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
 export type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
 
@@ -6,7 +7,7 @@ export type MatchSimulationInput = {
   week: number
   club: string
   playerName: string
-  position: string
+  position: Position
   ovr: number
   form: number
   morale: number
