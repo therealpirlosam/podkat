@@ -1,10 +1,11 @@
+import type { Position } from '../../domain/player/model'
 import type { PositionCompetitor } from '../../domain/club/model'
 export type { PositionCompetitor } from '../../domain/club/model'
 
 const names = ['Артём Соколов','Максим Волков','Даниил Орлов','Егор Миронов','Кирилл Фомин','Илья Захаров','Матвей Крылов','Роман Белов','Никита Павлов','Алексей Громов','Тимур Егоров','Лев Кузнецов']
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-export function createPositionCompetition(position: string, playerOvr: number): PositionCompetitor[] {
+export function createPositionCompetition(position: Position, playerOvr: number): PositionCompetitor[] {
   const shuffled = [...names].sort(() => Math.random() - 0.5)
   return shuffled.slice(0, 3).map((name, index) => ({
     id: 'rival-' + index,
