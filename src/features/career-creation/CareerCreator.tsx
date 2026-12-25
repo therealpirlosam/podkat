@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import Avatar3D from './Avatar3D'
 
+import { calculateOvr } from '../../game-engine/player/calculateOvr'
+export { calculateOvr } from '../../game-engine/player/calculateOvr'
 import type { AvatarOptions, Position } from '../../domain/player/model'
 export type { AvatarOptions, Position } from '../../domain/player/model'
 
@@ -174,12 +176,6 @@ function createSkills(d: PlayerDraft): Record<string,number> {
   }
   values.weakFoot = 20+(seed%21)
   return values
-}
-export function calculateOvr(skills:Record<string,number>,position:Position|''):number {
-  const keys = position==='Вратарь'?GOALKEEPER_SKILLS.map(x=>x[0]):position==='Опорный полузащитник'?['tackling','interceptions','positioning','shortPassing','stamina','strength','marking','speed']:position==='Центральный нападающий'?['finishing','shooting','shotPower','speed','acceleration','dribbling','heading','weakFoot']:position.includes('защитник')?['tackling','interceptions','positioning','marking','heading','strength','speed','stamina']:position.includes('полузащитник')?['shortPassing','longPassing','dribbling','positioning','stamina','agility','tackling','speed']:['speed','acceleration','dribbling','crossing','finishing','shortPassing','agility','weakFoot']
-  const avg=keys.reduce((sum,key)=>sum+(skills[key]||40),0)/keys.length
-  const raw=avg<=55?50+(avg-35)*0.5:60+(avg-55)*0.975
-  return Math.max(40,Math.min(99,Math.round(raw)))
 }
 export function Avatar({value,club,large=false}:{value:AvatarOptions;club:string;large?:boolean}) {
   return <Avatar3D value={value} club={club} large={large}/>
