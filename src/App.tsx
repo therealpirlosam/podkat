@@ -16,7 +16,7 @@ const id=()=>Date.now()+Math.floor(Math.random()*999)
 const squadRole=(trust:number)=>trust>=78?'Игрок основы':trust>=62?'Ротация':trust>=45?'Запасной':'Молодой игрок'
 const squadStages=['Академия','Молодёжная команда','Резервная команда','Основной состав']
 function App(){
- const [career,setCareer]=useState<Career|null>(()=>loadCareer(localStorage,{calculateOvr,createPositionCompetition}))
+ const [career,setCareer]=useState<Career|null>(()=>loadCareer(localStorage,{calculateOvr,createPositionCompetition,createWeeklyTraining}))
  const [tab,setTab]=useState<Tab>('overview')
  const [notice,setNotice]=useState('')
  useEffect(()=>{if(career)saveCareer(localStorage,career)},[career])
