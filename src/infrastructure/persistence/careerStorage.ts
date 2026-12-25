@@ -3,10 +3,11 @@ import type { Position } from '../../domain/player/model'
 import type { PositionCompetitor } from '../../domain/club/model'
 import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../data/playerSkills'
 
-export const CAREER_STORAGE_KEY = 'podkat-career-v3'
-export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
+export const CAREER_STORAGE_KEY = 'podkat-career-v4'
+export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v3'
+export const SECOND_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
 export const LEGACY_CAREER_STORAGE_KEY = 'podkat-career-v1'
-export const CAREER_SCHEMA_VERSION = 3
+export const CAREER_SCHEMA_VERSION = 4
 
 type LegacyCareer = Partial<Career> & { position?:string; stats?:CareerStats; skills?:Record<string,number> }
 type MigrationDependencies = {
@@ -29,12 +30,14 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const ovr=old.ovr??Math.max(50,Math.min(60,deps.calculateOvr(skills,position)))
  const normalized={...old,nationality:old.nationality||'Россия',position,avatar:old.avatar||defaultAvatar,skills,stats,coachTrust:old.coachTrust??(old.squad==='Молодёжная команда'?62:58),lastMatch:old.lastMatch?{...old.lastMatch,timeline:old.lastMatch.timeline||[]}:null,competitors:old.competitors||deps.createPositionCompetition(position,ovr),ovr} as Career
  const fatigue=typeof old.fatigue==='number'?Math.max(0,Math.min(100,old.fatigue)):0
+ const ratingHistory=Array.isArray(old.ratingHistory)?old.ratingHistory:[{week:old.week||1,from:null,to:ovr,change:0,reason:'История начата с текущего рейтинга'}]
+ const trainingSituationHistory=Array.isArray(old.trainingSituationHistory)?old.trainingSituationHistory:[]
  const skillProgress=old.skillProgress&&typeof old.skillProgress==='object'?old.skillProgress:{}
  const completed=Boolean(old.trained||old.matchPlayed)
  const weeklyTraining=old.weeklyTraining?.plan
   ? {...old.weeklyTraining,completed:old.weeklyTraining.completed||completed,situation:completed?null:old.weeklyTraining.situation}
   : deps.createWeeklyTraining({...normalized,fatigue},completed)
- return {...normalized,fatigue,skillProgress,weeklyTraining}
+ return {...normalized,fatigue,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory}
 }
 function decodeVersionedSave(value:unknown,version:number):Career|null{
  if(!isRecord(value)||value.schemaVersion!==version||!isRecord(value.career))return null
@@ -42,17 +45,17 @@ function decodeVersionedSave(value:unknown,version:number):Career|null{
  if(typeof career.firstName!=='string'||typeof career.lastName!=='string'||typeof career.club!=='string')return null
  return career
 }
-/** Loads v3, then migrates v2 or the original v1 save while retaining both as recovery backups. */
+/** Loads v4, then migrates v3, v2 or the original v1 save while retaining recovery backups. */
 export function loadCareer(storage:Storage,deps:MigrationDependencies):Career|null{
  let currentRaw:string|null
  try{currentRaw=storage.getItem(CAREER_STORAGE_KEY)}catch{return null}
  if(currentRaw){try{const current=decodeVersionedSave(JSON.parse(currentRaw) as unknown,CAREER_SCHEMA_VERSION);if(current)return normalizeCareer(current,deps)}catch{/* Try retained backups below. */}}
- for(const [key,version] of [[PREVIOUS_CAREER_STORAGE_KEY,2],[LEGACY_CAREER_STORAGE_KEY,1]] as const){
+ for(const [key,version] of [[PREVIOUS_CAREER_STORAGE_KEY,3],[SECOND_PREVIOUS_CAREER_STORAGE_KEY,2],[LEGACY_CAREER_STORAGE_KEY,1]] as const){
   try{
    const raw=storage.getItem(key)
    if(!raw)continue
    const parsed=JSON.parse(raw) as unknown
-   const legacy=version===2?decodeVersionedSave(parsed,2):isRecord(parsed)?parsed as LegacyCareer:null
+   const legacy=version===3||version===2?decodeVersionedSave(parsed,version):isRecord(parsed)?parsed as LegacyCareer:null
    if(!legacy)continue
    return normalizeCareer(legacy,deps)
   }catch{/* A damaged backup must not block another recovery source. */}
@@ -66,5 +69,6 @@ export function saveCareer(storage:Storage,career:Career):void{
 export function clearCareer(storage:Storage):void{
  storage.removeItem(CAREER_STORAGE_KEY)
  storage.removeItem(PREVIOUS_CAREER_STORAGE_KEY)
+ storage.removeItem(SECOND_PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(LEGACY_CAREER_STORAGE_KEY)
 }
