@@ -27,6 +27,38 @@ const templates:EventTemplate[]=[
  {id:'team-after-loss',category:'team',title:'Команда переживает поражение',description:'После неудачного матча в раздевалке повисла тишина. Несколько игроков собираются поддержать друг друга перед следующей неделей.',cooldownWeeks:5,choices:[
   {id:'team-support',label:'Поддержать партнёров',description:'Поможешь команде переключиться и сохранить единство.',effects:{teamChemistry:8,morale:4,coachTrust:1}},
   {id:'team-solo',label:'Молча уйти и разобрать свою игру',description:'Сосредоточишься на личных ошибках, но останешься в стороне от команды.',effects:{teamChemistry:-3,morale:1}}
+ ]},
+ {id:'family-birthday',category:'family',title:'Семейный праздник совпал с матчем',description:'У близкого человека день рождения. Родные собираются вечером, но футбольный календарь снова вмешался в планы.',cooldownWeeks:10,choices:[
+  {id:'birthday-arrive',label:'Приехать хотя бы ненадолго',description:'Ты успеешь поздравить близкого и показать, что семья для тебя важна.',effects:{familyBond:9,morale:3,fatigue:2}},
+  {id:'birthday-call',label:'Поздравить по видеосвязи',description:'Не получится быть рядом лично, зато ты сохранишь режим и уделишь время восстановлению.',effects:{familyBond:2,fatigue:-5}}
+ ]},
+ {id:'family-call',category:'family',title:'Мама просит не пропадать',description:'Последние недели ты отвечал близким короткими сообщениями между тренировками. Сегодня тебе напоминают, что дома волнуются и скучают.',cooldownWeeks:9,choices:[
+  {id:'family-long-call',label:'Спокойно поговорить',description:'Ты находишь время для разговора, и близкие чувствуют, что остаются частью твоей жизни.',effects:{familyBond:8,morale:3}},
+  {id:'family-short-call',label:'Обещать созвониться позже',description:'Разговор откладывается. Ничего страшного, но дистанция понемногу растёт.',effects:{familyBond:-3}}
+ ]},
+ {id:'friends-watch-match',category:'friends',title:'Друзья хотят поддержать тебя на трибуне',description:'Компания старых друзей собирается на следующий домашний матч. Они предлагают после игры ненадолго увидеться.',cooldownWeeks:9,choices:[
+  {id:'friends-after-match',label:'Встретиться после матча',description:'Поддержка старых друзей добавит эмоций, а короткая встреча поможет переключиться.',effects:{friendship:8,morale:4,fatigue:2}},
+  {id:'friends-thanks',label:'Поблагодарить и сосредоточиться на игре',description:'Ты ценишь поддержку, но решаешь не менять привычный режим перед матчем.',effects:{friendship:2,fatigue:-2}}
+ ]},
+ {id:'friends-old-neighborhood',category:'friends',title:'Знакомые из родного района',description:'Ты случайно встречаешь ребят, с которыми гонял мяч во дворе. Они шутят, что теперь до тебя не так просто достучаться.',cooldownWeeks:12,choices:[
+  {id:'friends-stay',label:'Остаться и поболтать',description:'Вспомните старые времена. Ты снова почувствуешь связь с людьми, которые знали тебя до футбольной известности.',effects:{friendship:10,morale:4,fatigue:2}},
+  {id:'friends-leave',label:'Перекинуться парой слов и уйти',description:'Ты тепло попрощаешься, но встреча получится короткой.',effects:{friendship:2}}
+ ]},
+ {id:'team-dinner',category:'team',title:'Команда собирается вместе',description:'Несколько игроков предлагают поужинать после тренировки. Разговоры о футболе постепенно сменяются обычными шутками.',cooldownWeeks:9,choices:[
+  {id:'team-dinner-join',label:'Пойти вместе со всеми',description:'Ты лучше узнаешь партнёров и укрепишь атмосферу в коллективе.',effects:{teamChemistry:8,morale:3,fatigue:2}},
+  {id:'team-dinner-rest',label:'Поужинать отдельно и лечь пораньше',description:'Дополнительное восстановление сейчас важнее, хотя общения с командой будет меньше.',effects:{teamChemistry:-2,fatigue:-6}}
+ ]},
+ {id:'team-debut-congrats',category:'team',title:'Партнёры поздравляют с первым серьёзным шагом',description:'После заметного выступления несколько одноклубников подходят поздравить тебя. Один из старших игроков предлагает не зазнаваться и продолжать работать.',cooldownWeeks:12,choices:[
+  {id:'team-debut-humble',label:'Поблагодарить и отметить команду',description:'Ты показываешь, что ценишь вклад партнёров и не ставишь себя выше коллектива.',effects:{teamChemistry:7,coachTrust:1,morale:3}},
+  {id:'team-debut-confident',label:'Сказать, что это только начало',description:'Уверенность заметна всем. Кому-то понравится твой настрой, но скромности в ответе маловато.',effects:{teamChemistry:1,morale:4}}
+ ]},
+ {id:'team-young-player',category:'team',title:'Новичок нервничает перед дебютом',description:'Молодой футболист недавно присоединился к команде и переживает перед первым матчем. Ты узнаёшь в нём себя прежнего.',cooldownWeeks:10,choices:[
+  {id:'team-encourage',label:'Поддержать перед выходом на поле',description:'Несколько простых слов помогают новичку почувствовать себя частью команды.',effects:{teamChemistry:9,morale:2,coachTrust:1}},
+  {id:'team-let-learn',label:'Дать ему самому пройти через это',description:'Ты не вмешиваешься. Иногда опыт действительно приходит только через собственные ошибки.',effects:{teamChemistry:-1}}
+ ]},
+ {id:'team-disagreement',category:'team',title:'Спор в раздевалке',description:'После тренировки два партнёра резко спорят о недавнем эпизоде. Остальные стараются не вмешиваться, но напряжение чувствуется.',cooldownWeeks:11,choices:[
+  {id:'team-calm',label:'Помочь спокойно обсудить ситуацию',description:'Ты не принимаешь ничью сторону и помогаешь партнёрам услышать друг друга.',effects:{teamChemistry:8,coachTrust:2,fatigue:1}},
+  {id:'team-avoid',label:'Не вмешиваться',description:'Конфликт остаётся между ними. Ты избегаешь лишней драмы, но атмосфера не становится лучше.',effects:{teamChemistry:-3}}
  ]}
 ]
 
@@ -42,6 +74,11 @@ function candidatesFor(career:Career,state:LifeState):EventTemplate[]{
   if(template.id==='captain-invite'&&(career.week<3||career.squad==='Академия'))return false
   if(template.id==='family-support'&&!(career.lastMatch?.outcome==='loss'||(career.lastMatch?.rating??10)<5.8))return false
   if(template.id==='team-after-loss'&&career.lastMatch?.outcome!=='loss')return false
+  if(template.id==='family-birthday'&&career.week%52>20)return false
+  if(template.id==='friends-old-neighborhood'&&career.age<17)return false
+  if(template.id==='team-debut-congrats'&&career.appearances<5)return false
+  if(template.id==='team-young-player'&&(career.appearances<2||career.squad==='Академия'))return false
+  if(template.id==='team-disagreement'&&career.week<6)return false
   return true
  })
 }
