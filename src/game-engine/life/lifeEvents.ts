@@ -59,10 +59,24 @@ const templates:EventTemplate[]=[
  {id:'team-disagreement',category:'team',title:'Спор в раздевалке',description:'После тренировки два партнёра резко спорят о недавнем эпизоде. Остальные стараются не вмешиваться, но напряжение чувствуется.',cooldownWeeks:11,choices:[
   {id:'team-calm',label:'Помочь спокойно обсудить ситуацию',description:'Ты не принимаешь ничью сторону и помогаешь партнёрам услышать друг друга.',effects:{teamChemistry:8,coachTrust:2,fatigue:1}},
   {id:'team-avoid',label:'Не вмешиваться',description:'Конфликт остаётся между ними. Ты избегаешь лишней драмы, но атмосфера не становится лучше.',effects:{teamChemistry:-3}}
+ ]},
+ {id:'family-distance-talk',category:'family',title:'Близкие устали слышать «потом»',description:'Ты уже не раз переносил звонки и семейные планы. Дома не требуют бросать футбол, но хотят понять, осталось ли у тебя время для родных.',cooldownWeeks:24,choices:[
+  {id:'family-distance-apologize',label:'Признать, что перегнул с режимом',description:'Ты объясняешь, что футбол забирает много сил, но не оправдываешь постоянное молчание. Договариваетесь о регулярных звонках.',effects:{familyBond:14,morale:4,fatigue:1}},
+  {id:'family-distance-defend',label:'Сказать, что сейчас не до разговоров',description:'Ты защищаешь свой график. Близкие отступают, но дистанция становится ещё заметнее.',effects:{familyBond:-7,morale:-3}}
+ ]},
+ {id:'friends-distance-talk',category:'friends',title:'Друзья перестали звать тебя',description:'Ты замечаешь, что общий чат давно затих для тебя. Один из друзей честно говорит: вы перестали звать, потому что ты почти всегда отказываешься.',cooldownWeeks:24,choices:[
+  {id:'friends-distance-reconnect',label:'Самому предложить встречу',description:'Ты берёшь инициативу на себя и показываешь, что старая дружба всё ещё важна.',effects:{friendship:15,morale:4,fatigue:2}},
+  {id:'friends-distance-accept',label:'Сказать, что так сложился футбол',description:'Ты не обещаешь ничего менять. Друзья принимают ответ, но близость уже не та.',effects:{friendship:-7,morale:-2}}
+ ]},
+ {id:'team-distance-talk',category:'team',title:'Капитан говорит начистоту',description:'Капитан замечает, что ты всё чаще держишься отдельно и отказываешь партнёрам в помощи. Он не обвиняет тебя, но напоминает: в команде нельзя быть только самому за себя.',cooldownWeeks:24,choices:[
+  {id:'team-distance-step-up',label:'Взять на себя больше ответственности',description:'Ты предлагаешь помочь с адаптацией новичков и чаще участвовать в командных делах.',effects:{teamChemistry:14,coachTrust:3,morale:3,fatigue:2}},
+  {id:'team-distance-ignore',label:'Сказать, что каждый отвечает за себя',description:'Ты остаёшься при своём. Капитан больше не настаивает, но доверие коллектива падает.',effects:{teamChemistry:-7,coachTrust:-2}}
  ]}
+
 ]
 
 function clamp(value:number,min=0,max=100){return Math.max(min,Math.min(max,value))}
+function hasRepeatedChoices(state:LifeState,choiceIds:string[],minimum:number):boolean{return state.history.slice(0,12).filter(item=>item.choiceId&&choiceIds.includes(item.choiceId)).length>=minimum}
 function stableHash(value:string){let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619)}return hash>>>0}
 function candidatesFor(career:Career,state:LifeState):EventTemplate[]{
  return templates.filter(template=>{
@@ -79,6 +93,12 @@ function candidatesFor(career:Career,state:LifeState):EventTemplate[]{
   if(template.id==='team-debut-congrats'&&career.appearances<5)return false
   if(template.id==='team-young-player'&&(career.appearances<2||career.squad==='Академия'))return false
   if(template.id==='team-disagreement'&&career.week<6)return false
+  if(template.id==='family-distance-talk'&&!(state.familyBond<=55&&hasRepeatedChoices(state,['family-rest','family-short-call','family-alone'],2)))return false
+  if(template.id==='friends-distance-talk'&&!(state.friendship<=58&&hasRepeatedChoices(state,['friends-focus','friends-leave'],2)))return false
+  if(template.id==='team-distance-talk'&&!(state.teamChemistry<=45&&hasRepeatedChoices(state,['team-decline','captain-rest','team-dinner-rest','team-avoid'],2)))return false
+  if(['family-distance-talk','friends-distance-talk','team-distance-talk'].includes(template.id)&&state.history.some(item=>item.id.startsWith(template.id+':')&&career.week-item.week<26))return false
+  if(template.id==='family-dinner-invite'&&state.familyBond<=55)return false
+  if(template.id==='friends-meetup'&&state.friendship<=58)return false
   return true
  })
 }
@@ -98,8 +118,8 @@ export function maybeCreateLifeEvent(career:Career):Career{
  return {...career,lifeState:{...state,lastEventWeek:career.week,pendingEvent}}
 }
 
-function recordHistory(state:LifeState,event:LifeEvent,choiceLabel:string,outcome:string):LifeState{
- const item:LifeEventHistoryItem={id:event.id+':'+event.week,week:event.week,title:event.title,choiceLabel,outcome}
+function recordHistory(state:LifeState,event:LifeEvent,choiceLabel:string,outcome:string,choiceId?:string):LifeState{
+ const item:LifeEventHistoryItem={id:event.id+':'+event.week,week:event.week,title:event.title,...(choiceId?{choiceId}:{}),choiceLabel,outcome}
  return {...state,pendingEvent:null,recentEventIds:[...state.recentEventIds.filter(id=>id!==event.id),event.id].slice(-4),eventCooldowns:{...state.eventCooldowns,[event.id]:event.week+event.cooldownWeeks},history:[item,...state.history].slice(0,100)}
 }
 
@@ -116,7 +136,7 @@ export function resolveLifeEvent(career:Career,choiceId:string,createEventId:()=
   friendship:clamp(state.friendship+(effects.friendship??0)),
   teamChemistry:clamp(state.teamChemistry+(effects.teamChemistry??0))
  }
- const resolved=recordHistory(nextState,event,choice.label,choice.description)
+ const resolved=recordHistory(nextState,event,choice.label,choice.description,choice.id)
  const next:Career={...career,lifeState:resolved,morale:clamp(career.morale+(effects.morale??0),20),fatigue:clamp(career.fatigue+(effects.fatigue??0)),coachTrust:clamp(career.coachTrust+(effects.coachTrust??0),15,95)}
  return {...next,events:[{id:createEventId(),week:event.week,title:'Личная жизнь: '+event.title,description:choice.description,kind:'career'},...career.events]}
 }
