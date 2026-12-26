@@ -21,6 +21,8 @@ export type ClubPlayer = {
  assists:number
  developmentProgress:number
  injuryWeeks:number
+ suspensionMatches:number
+ yellowCards:number
  squadLevel:'Основной состав'|'Резервная команда'|'Молодёжная команда'|'Академия'
  isCareerPlayer:boolean
 }
