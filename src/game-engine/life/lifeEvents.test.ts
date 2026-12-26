@@ -13,4 +13,29 @@ describe('off-field life events',()=>{
  it('applies a selected response once and records its consequences',()=>{const generated=maybeCreateLifeEvent(career());const event=generated.lifeState!.pendingEvent!;const choice=event.choices[0];const resolved=resolveLifeEvent(generated,choice.id,()=>901);expect(resolved.lifeState?.pendingEvent).toBeNull();expect(resolved.lifeState?.history).toHaveLength(1);expect(resolved.events[0].title).toContain(event.title);expect(resolveLifeEvent(resolved,choice.id,()=>902)).toEqual(resolved)})
  it('expires unanswered events without changing relationships or blocking the next week',()=>{const generated=maybeCreateLifeEvent(career());const before=generated.lifeState!;const expired=expirePendingLifeEvent(generated);expect(expired.lifeState?.pendingEvent).toBeNull();expect(expired.lifeState?.familyBond).toBe(before.familyBond);expect(expired.lifeState?.history[0].choiceLabel).toBe('Решение не принято')})
  it('filters press-free first-version events to family friends and team only',()=>{const generated=maybeCreateLifeEvent(career());expect(['family','friends','team']).toContain(generated.lifeState?.pendingEvent?.category)})
+ it('stays varied and bounded across three simulated seasons',()=>{
+  let player=career({appearances:20,squad:'Молодёжная команда',age:17})
+  const seen:string[]=[]
+  const weeks:number[]=[]
+  const categories=new Set<string>()
+  for(let week=1;week<=156;week++){
+   player={...player,week,matchPlayed:true,appearances:20+Math.floor(week/3),age:16+Math.floor((week-1)/52),lastMatch:{...player.lastMatch!,week,outcome:week%3===0?'loss':'win',rating:week%7===0?5.5:7.2}}
+   player=maybeCreateLifeEvent(player)
+   const event=player.lifeState?.pendingEvent
+   if(event){
+    expect(seen.slice(-4)).not.toContain(event.id)
+    seen.push(event.id)
+    weeks.push(week)
+    categories.add(event.category)
+    const choice=event.choices[week%event.choices.length]
+    player=resolveLifeEvent(player,choice.id,()=>week*100)
+   }
+  }
+  expect(seen.length).toBeGreaterThanOrEqual(18)
+  expect(categories.size).toBe(3)
+  expect(Math.max(...weeks)).toBeLessThanOrEqual(156)
+  expect(player.lifeState?.history.length).toBeLessThanOrEqual(100)
+  expect(player.lifeState?.pendingEvent).toBeNull()
+ })
+
 })
