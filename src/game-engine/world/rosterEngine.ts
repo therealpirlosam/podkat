@@ -84,7 +84,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
    const starter=starters.has(player.id)
    const resultForm=fixture?(won?2:drew?0:-2):0
    const form=clamp(Math.round(player.form+(starter?resultForm:0)+(random()-.5)*2),25,100)
-   const fitness=clamp(player.fitness+(starter?-13:fixture?5:3),35,100)
+   const fitness=clamp(player.fitness+(starter?-1:fixture?3:2),35,100)
    return {...player,overall,developmentProgress:progress,form,fitness,appearances:player.appearances+(starter?1:0),goals:player.goals+(goalCounts.get(player.id)??0),assists:player.assists+(assistCounts.get(player.id)??0),injuryWeeks:Math.max(0,player.injuryWeeks-(fixture?1:0))}
   })
  }
