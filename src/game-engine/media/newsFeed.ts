@@ -1,4 +1,5 @@
-import type { Career, LifeState, NewsCategory, NewsItem, SimulatedMatch } from '../../domain/career/model'
+import type { Career, LifeState, NewsCategory, NewsItem } from '../../domain/career/model'
+import type { SimulatedMatch } from '../../domain/match/model'
 import { createDefaultLifeState } from '../../domain/career/lifeState'
 
 const clamp=(value:number,min=0,max=999999)=>Math.max(min,Math.min(max,value))
