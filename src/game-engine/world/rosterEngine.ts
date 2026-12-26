@@ -38,7 +38,7 @@ export function getSquadStrength(roster:ClubPlayer[]):number{
  return clamp(average+(form-60)*.035+(fitness-80)*.025,45,95)
 }
 function pickWeighted<T extends {position:SquadPosition}>(players:T[],random:()=>number,kind:'scorer'|'assist'):T|undefined{
- const weight=(player:T)=>kind==='scorer'?player.position==='Нападающий'?5:player.position==='Полузащитник'?2.4:player.position==='Защитник'?.35:.01:player.position==='Полузащитник'?4:player.position==='Нападающий'?2.2:player.position==='Защитник'?.65:.02
+ const weight=(player:T)=>kind==='scorer'?player.position==='Нападающий'?5:player.position==='Полузащитник'?2.4:player.position==='Защитник' ? 0.35 : 0.01:player.position==='Полузащитник'?4:player.position==='Нападающий'?2.2:player.position==='Защитник' ? 0.65 : 0.02
  const total=players.reduce((sum,player)=>sum+weight(player),0)
  if(!total)return undefined
  let value=random()*total
