@@ -2,7 +2,8 @@ import type { SimulatedMatch } from '../../domain/match/model'
 import type { FootballWorld, LeagueClub, LeagueFixture, LeagueStanding } from '../../domain/world/model'
 import { ageRostersForNewSeason, createClubRosters, developClubRosters, getSquadStrength } from './rosterEngine'
 import { createTeamSelection } from './teamSelection'
-import { DEFAULT_FORMATION } from '../../domain/world/tactics'
+import { DEFAULT_FORMATION, FORMATIONS } from '../../domain/world/tactics'
+import { getFormation } from './teamSelection'
 
 const CLUBS:LeagueClub[]=[
  {id:'zenit',name:'Зенит',city:'Санкт-Петербург',strength:82},
@@ -60,7 +61,7 @@ function buildFixtures(season:number,clubs:LeagueClub[]):LeagueFixture[]{
 export function createFootballWorld(_playerClubName:string,season=1,archive:{champion?:string|null;table?:LeagueStanding[]|null}={}):FootballWorld{
  const clubs=CLUBS.map(club=>({...club}))
  const rosters=createClubRosters(clubs)
- const teamSelections=Object.fromEntries(clubs.map(club=>[club.id,createTeamSelection(rosters[club.id],DEFAULT_FORMATION)]))
+ const teamSelections=Object.fromEntries(clubs.map((club,index)=>[club.id,createTeamSelection(rosters[club.id],FORMATIONS[index%FORMATIONS.length].id??DEFAULT_FORMATION)]))
  return {leagueId:'rpl',season,seasonLabel:season===1?'2026/27':(2026+season-1)+'/'+String(2027+season-1).slice(-2),currentRound:1,clubs,fixtures:buildFixtures(season,clubs),table:emptyTable(clubs),rosters,teamSelections,previousSeasonChampion:archive.champion??null,previousSeasonTable:archive.table??null}
 }
 
@@ -91,8 +92,10 @@ function simulateFixture(fixture:LeagueFixture,clubs:LeagueClub[],world:Football
  const homeStrength=getSquadStrength(world.rosters[home.id]??[],world.teamSelections?.[home.id])
  const awayStrength=getSquadStrength(world.rosters[away.id]??[],world.teamSelections?.[away.id])
  const difference=homeStrength-awayStrength+3
- const homeExpected=Math.max(.35,Math.min(2.8,1.35+difference*.035))
- const awayExpected=Math.max(.3,Math.min(2.4,1.15-difference*.03))
+ const homeTactics=getFormation(world.teamSelections?.[home.id]?.formation)
+ const awayTactics=getFormation(world.teamSelections?.[away.id]?.formation)
+ const homeExpected=Math.max(.35,Math.min(2.8,1.35+difference*.035+homeTactics.attackModifier*.055-awayTactics.defenceModifier*.035))
+ const awayExpected=Math.max(.3,Math.min(2.4,1.15-difference*.03+awayTactics.attackModifier*.055-homeTactics.defenceModifier*.035))
  return {homeScore:poisson(homeExpected,random),awayScore:poisson(awayExpected,random)}
 }
 function standingsFrom(fixtures:LeagueFixture[],clubs:LeagueClub[]):LeagueStanding[]{
