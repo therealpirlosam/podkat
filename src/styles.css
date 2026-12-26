@@ -419,3 +419,27 @@
 @media(max-width:980px){.league-layout{grid-template-columns:1fr}.league-round-panel{order:2}}
 @media(max-width:760px){.mobile-nav{grid-template-columns:repeat(9,minmax(0,1fr))}.mobile-nav button small{font-size:7px}.league-hero{gap:12px;padding:15px}.league-hero h3{font-size:18px}.league-hero-stat{min-width:65px;padding-left:11px}.league-hero-stat b{font-size:21px}.league-hero-stat small{font-size:6px}.league-table-panel,.league-round-panel{padding:12px}.league-table th{font-size:6px;padding:8px 5px}.league-table td{padding:9px 5px;font-size:8px}.league-table td:nth-child(2){min-width:92px}.league-fixture{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:4px}.league-fixture b{font-size:8px}.league-fixture>strong{font-size:10px}}
 @media(max-width:420px){.mobile-nav button small{font-size:6px}.mobile-nav button b{font-size:15px}.league-hero{gap:8px}.league-hero-stat{min-width:56px;padding-left:8px}.league-hero-stat b{font-size:18px}.league-hero-stat small{font-size:5px}}
+
+
+/* Generated club squads and independent player careers */
+.club-roster-panel{margin-top:14px;padding:18px;min-width:0}
+.club-roster-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.club-roster-summary>div{display:grid;gap:5px;padding:12px;background:#ffffff05;border:1px solid var(--line);border-radius:9px}
+.club-roster-summary small{color:#918675;font-size:7px;font-weight:900;letter-spacing:.1em}
+.club-roster-summary b{font-size:19px;color:var(--lime)}
+.club-roster-list{width:100%;overflow-x:auto}
+.club-roster-header,.club-roster-row{display:grid;grid-template-columns:minmax(155px,1.8fr) minmax(100px,1fr) 42px 44px 44px;gap:8px;align-items:center;min-width:420px}
+.club-roster-header{padding:9px 10px;color:#8f836f;font-size:7px;font-weight:900;letter-spacing:.1em;border-bottom:1px solid var(--line)}
+.club-roster-header span:not(:first-child){text-align:center}
+.club-roster-row{padding:10px;border-bottom:1px solid #ffffff0a;color:#c5bcad;font-size:9px}
+.club-roster-row>span:nth-child(n+3),.club-roster-row>strong,.club-roster-row>b{text-align:center;font-variant-numeric:tabular-nums}
+.club-roster-row>strong{font-size:12px;color:#eee3cf}
+.club-roster-row> b:last-child{color:var(--lime);font-size:10px}
+.club-roster-name{min-width:0}
+.club-roster-name b,.club-roster-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.club-roster-name b{font-size:9px;color:#e8e0d2}
+.club-roster-name small{margin-top:3px;color:#8e8475;font-size:6px;letter-spacing:.08em}
+.club-roster-row.career-player-row{background:#c7a45d12;border-left:2px solid var(--lime)}
+.club-roster-row.career-player-row .club-roster-name b{color:var(--lime)}
+.club-roster-note{margin:12px 0 0;color:#8e8475;font-size:8px;line-height:1.6}
+@media(max-width:600px){.club-roster-panel{padding:12px}.club-roster-summary{gap:6px}.club-roster-summary>div{padding:9px}.club-roster-summary small{font-size:6px}.club-roster-summary b{font-size:16px}}
