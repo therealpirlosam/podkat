@@ -57,7 +57,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   const isHome=fixture?.homeClubId===club.id
   const won=fixture?((isHome?fixture.homeScore!:fixture.awayScore!)>(isHome?fixture.awayScore!:fixture.homeScore!)):false
   const drew=fixture?fixture.homeScore===fixture.awayScore:false
-  const startingPlayers=fixture?roster.filter(p=>!p.isCareerPlayer&&p.squadLevel==='Основной состав'&&p.injuryWeeks===0&&p.suspensionMatches===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
+  const startingPlayers=fixture?roster.filter(p=>!p.isCareerPlayer&&p.squadLevel==='Основной состав'&&(p.injuryWeeks??0)===0&&(p.suspensionMatches??0)===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
    const limit:Record<SquadPosition,number>={'Вратарь':1,'Защитник':4,'Полузащитник':3,'Нападающий':3}
    if(picked.filter(x=>x.position===p.position).length<limit[p.position])picked.push(p)
    return picked
@@ -102,7 +102,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
  return next
 }
 export function ageRostersForNewSeason(rosters:Record<string,ClubPlayer[]>):Record<string,ClubPlayer[]>{
- return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,(player.injuryWeeks??0)-4),suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0}))]))
+ return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,(player.injuryWeeks??0)-4),suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0,suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0}))]))
 }
 export function syncCareerPlayer(world:FootballWorld,clubName:string,player:Parameters<typeof attachCareerPlayer>[2]):FootballWorld{
  return attachCareerPlayer(world,clubName,player)
