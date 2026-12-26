@@ -1,5 +1,5 @@
 import type { SimulatedMatch } from '../../domain/match/model'
-import type { FootballWorld, LeagueClub, LeagueFixture, LeagueResult, LeagueStanding } from '../../domain/world/model'
+import type { FootballWorld, LeagueClub, LeagueFixture, LeagueStanding } from '../../domain/world/model'
 
 const CLUBS:LeagueClub[]=[
  {id:'zenit',name:'Зенит',city:'Санкт-Петербург',strength:82},
