@@ -4,6 +4,7 @@ import type { PositionCompetitor } from '../../domain/club/model'
 import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../data/playerSkills'
 import { createDefaultLifeState } from '../../domain/career/lifeState'
 import { createFootballWorld } from '../../game-engine/world/rplLeague'
+import { attachCareerPlayer } from '../../game-engine/world/rosterEngine'
 
 export const CAREER_STORAGE_KEY = 'podkat-career-v5'
 export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v4'
@@ -41,7 +42,10 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const weeklyTraining=old.weeklyTraining?.plan
   ? {...old.weeklyTraining,completed:old.weeklyTraining.completed||completed,situation:completed?null:old.weeklyTraining.situation}
   : deps.createWeeklyTraining({...normalized,fatigue},completed)
- const world=old.world&&typeof old.world==='object'?old.world:createFootballWorld(old.club)
+ const baseWorld=old.world&&typeof old.world==='object'?old.world:createFootballWorld(old.club)
+ const generatedWorld=createFootballWorld(old.club,baseWorld.season??1,{champion:baseWorld.previousSeasonChampion,table:baseWorld.previousSeasonTable})
+ const worldWithRosters={...generatedWorld,...baseWorld,rosters:baseWorld.rosters&&Object.keys(baseWorld.rosters).length?baseWorld.rosters:generatedWorld.rosters}
+ const world=attachCareerPlayer(worldWithRosters,old.club,{firstName:normalized.firstName,lastName:normalized.lastName,age:normalized.age,position:normalized.position,overall:normalized.ovr,potential:normalized.potential??72,form:normalized.form??65,fatigue,appearances:normalized.appearances??0,goals:normalized.goals??0,assists:normalized.assists??0,squadLevel:normalized.squad})
  return {...normalized,fatigue,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world}
 }
 function decodeVersionedSave(value:unknown,version:number):Career|null{
