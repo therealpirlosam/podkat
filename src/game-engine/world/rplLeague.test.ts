@@ -14,6 +14,7 @@ describe('RPL world simulation',()=>{
    expect(new Set(games.flatMap(x=>[x.homeClubId,x.awayClubId])).size).toBe(16)
   }
  })
+ it('assigns tactical formations, a starting eleven and a seven-player bench to every club',()=>{const world=createFootballWorld('Зенит');expect(Object.keys(world.teamSelections)).toHaveLength(16);expect(new Set(Object.values(world.teamSelections).map(selection=>selection.formation)).size).toBe(5);for(const club of world.clubs){const selection=world.teamSelections[club.id];expect(selection.startingXI).toHaveLength(11);expect(selection.bench).toHaveLength(7);expect(new Set([...selection.startingXI,...selection.bench]).size).toBe(18)}})
  it('plays every opponent home and away across the season',()=>{
   const world=createFootballWorld('Спартак')
   const zenitHome=world.fixtures.filter(x=>x.homeClubId==='zenit'&&x.awayClubId==='spartak')
