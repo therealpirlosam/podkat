@@ -140,5 +140,5 @@ export function startNextLeagueSeason(world:FootballWorld):FootballWorld{
  if(world.currentRound<=30)return world
  const champion=world.table[0]?.clubId?getLeagueClub(world,world.table[0].clubId).name:null
  const next=createFootballWorld('ignored',world.season+1,{champion,table:world.table})
- return {...next,rosters:ageRostersForNewSeason(world.rosters)}
+ return {...next,rosters:ageRostersForNewSeason(world.rosters),teamSelections:world.teamSelections}
 }
