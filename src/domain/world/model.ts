@@ -4,6 +4,26 @@ export type LeagueClub = {
  city:string
  strength:number
 }
+export type SquadPosition = 'Вратарь'|'Защитник'|'Полузащитник'|'Нападающий'
+export type ClubPlayer = {
+ id:string
+ clubId:string
+ firstName:string
+ lastName:string
+ age:number
+ position:SquadPosition
+ overall:number
+ potential:number
+ form:number
+ fitness:number
+ appearances:number
+ goals:number
+ assists:number
+ developmentProgress:number
+ injuryWeeks:number
+ squadLevel:'Основной состав'|'Резервная команда'|'Молодёжная команда'|'Академия'
+ isCareerPlayer:boolean
+}
 export type LeagueResult = 'W'|'D'|'L'
 export type LeagueStanding = {
  clubId:string
@@ -35,6 +55,7 @@ export type FootballWorld = {
  clubs:LeagueClub[]
  fixtures:LeagueFixture[]
  table:LeagueStanding[]
+ rosters:Record<string,ClubPlayer[]>
  previousSeasonChampion:string|null
  previousSeasonTable:LeagueStanding[]|null
 }
