@@ -11,6 +11,7 @@ import { createPositionCompetition, getCompetitionStatus } from './features/squa
 import { completeTrainingSession, createWeeklyTraining } from './game-engine/training/trainingEngine'
 import { createDefaultLifeState } from './domain/career/lifeState'
 import { maybeCreateLifeEvent, resolveLifeEvent } from './game-engine/life/lifeEvents'
+import { updateFanProfileAfterMatch } from './game-engine/fans/fanProgression'
 
 type Tab = 'overview' | 'player' | 'club' | 'calendar' | 'training'
 const skillGroups=(position:Position):{title:string;skills:[string,string][]}[]=>position==='Вратарь'?[{title:'Вратарские навыки',skills:GOALKEEPER_SKILLS}]:[{title:'Атака',skills:FIELD_SKILLS.slice(0,9)},{title:'Защита',skills:FIELD_SKILLS.slice(9,14)},{title:'Физика и техника',skills:FIELD_SKILLS.slice(14)}]
@@ -71,7 +72,8 @@ function App(){
    fatigue:Math.min(100,career.fatigue+(played?Math.round(result.minutesPlayed*0.18):3)),
    morale:Math.min(100,Math.max(20,career.morale+moraleChange)),
    matchPlayed:true,events:[ev,...career.events]}
-  const withLifeEvent=maybeCreateLifeEvent(updatedCareer)
+  const fanUpdatedCareer=updateFanProfileAfterMatch(updatedCareer,result)
+   const withLifeEvent=maybeCreateLifeEvent(fanUpdatedCareer)
   setCareer(withLifeEvent)
   setNotice(withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':'Матч завершён. Результат и статистика сохранены в карьере.')
   setTab(withLifeEvent.lifeState?.pendingEvent?'overview':'calendar')
@@ -107,7 +109,7 @@ function App(){
  <div className="stack"><article className="panel"><div className="panel-head"><b>ТВОЯ КОМАНДА</b><span className="green">● АКТИВЕН</span></div><div className="club-name"><div className="crest big">{career.club[0]}</div><div><h3>{career.club}</h3><small>РОССИЙСКАЯ ПРЕМЬЕР-ЛИГА</small></div></div><div className="line-row"><span>Текущая команда</span><b>{career.squad}</b></div><div className="line-row"><span>Роль в составе</span><b>{squadRole(career.coachTrust)}</b></div><div className="line-row"><span>Доверие тренера</span><b>{career.coachTrust}/100</b></div></article>
  <article className="panel"><div className="panel-head"><b>СЛЕДУЮЩИЙ ШАГ</b><span>НЕДЕЛЯ {career.week}</span></div><h3>{career.matchPlayed?'Неделя завершена':career.trained?'Тренировка выполнена':'Пора на тренировку'}</h3><p>{career.matchPlayed?'Матч уже сыгран. Начни следующую неделю, чтобы продолжить карьеру.':career.trained?'Теперь можно провести матч.':'Тренерский штаб уже подготовил план. Посмотри программу и выполни задание.'}</p><div className="actions">{career.matchPlayed?<button className="primary small" onClick={advance}>НАЧАТЬ НЕДЕЛЮ ↗</button>:<button className="primary small" onClick={()=>setTab('training')}>К ТРЕНИРОВКЕ ↗</button>}<button className="secondary" onClick={match} disabled={career.matchPlayed}>{career.matchPlayed?'МАТЧ СЫГРАН':'СЫГРАТЬ МАТЧ'}</button></div></article></div></div>
  <div className="life-overview">
- <div className="life-overview-head"><div><small className="kicker">ЗА ПРЕДЕЛАМИ ПОЛЯ</small><h3>Твоя жизнь</h3></div><span>ОТНОШЕНИЯ</span></div>
+ <div className="life-overview-head"><div><small className="kicker">ЗА ПРЕДЕЛАМИ ПОЛЯ</small><h3>Твоя жизнь</h3></div><span>ОТНОШЕНИЯ И ИЗВЕСТНОСТЬ</span></div>
  <div className="life-metrics">
   <div><span>Семья</span><b>{lifeState.familyBond>=75?'Крепкая связь':lifeState.familyBond>=50?'Всё хорошо':'Нужны внимание'}</b><i><em style={{width:lifeState.familyBond+'%'}}/></i></div>
   <div><span>Друзья</span><b>{lifeState.friendship>=75?'Близкие отношения':lifeState.friendship>=50?'На связи':'Отдалились'}</b><i><em style={{width:lifeState.friendship+'%'}}/></i></div>
