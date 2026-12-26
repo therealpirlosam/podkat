@@ -41,7 +41,20 @@ describe('club squads and player development',()=>{
   expect(roster.filter(p=>p.appearances===1)).toHaveLength(11)
   expect(roster.filter(p=>p.appearances===0)).toHaveLength(12)
   expect(roster.every(p=>p.form>=25&&p.form<=100&&p.fitness>=35&&p.fitness<=100)).toBe(true)
-  expect(rosters).not.toEqual(world.rosters)
+  expect(rosters).not.toEqual(world.rosters);expect(rosters.zenit.reduce((sum,p)=>sum+p.goals,0)).toBe(2);expect(rosters.zenit.reduce((sum,p)=>sum+p.appearances,0)).toBe(11)
+ })
+ it('improves young players gradually without exceeding their potential',()=>{
+  let world=createFootballWorld('Зенит')
+  const candidate=world.rosters.zenit.find(player=>player.age<=21&&player.potential>player.overall)!
+  const original=candidate.overall
+  for(let round=0;round<35;round++){
+   const fixtures=world.fixtures.filter(fixture=>fixture.round===world.currentRound).map(fixture=>({...fixture,played:true,homeScore:1,awayScore:0}))
+   const rosters=developClubRosters(world,fixtures)
+   world={...world,rosters,currentRound:world.currentRound+1}
+  }
+  const developed=world.rosters.zenit.find(player=>player.id===candidate.id)!
+  expect(developed.overall).toBeGreaterThan(original)
+  expect(developed.overall).toBeLessThanOrEqual(developed.potential)
  })
  it('ages players and restores fitness between seasons',()=>{
   const world=createFootballWorld('ЦСКА')
