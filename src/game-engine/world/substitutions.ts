@@ -33,7 +33,7 @@ export function planAutomaticSubstitutions(
     return score(b)-score(a)||a.id.localeCompare(b.id)
    }).sort((a,b)=>positionOrder.indexOf(a.position)-positionOrder.indexOf(b.position))[0]
    if(!outgoing)break
-   const incoming=onBench.filter(player=>player.position===outgoing.position&&!usedIn.has(player.id)).sort((a,b)=>(b.overall*.58+b.fitness*.42)-(a.overall*.58+a.fitness*.42)||a.id.localeCompare(b.id))[0]
+   const incoming=onBench.filter(player=>player.position===outgoing.position&&!usedIn.has(player.id)).sort((a,b)=>selection.bench.indexOf(a.id)-selection.bench.indexOf(b.id)||(b.overall*.58+b.fitness*.42)-(a.overall*.58+a.fitness*.42)||a.id.localeCompare(b.id))[0]
    if(!incoming)continue
    usedOut.add(outgoing.id);usedIn.add(incoming.id)
    const reason=(outgoing.yellowCards??0)>0?'снять игрока с предупреждением':outgoing.fitness<68?'снизилась физическая готовность':scoreDifference<0?'усилить атаку':scoreDifference>0?'сохранить преимущество':'освежить игру'
