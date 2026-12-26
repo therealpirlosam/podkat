@@ -134,13 +134,14 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   ]
 
   const playerEntryMinute = entryMinute
+  const playerExitMinute=!played?0:redCard?redCardMinute:injury?injuryMinute:startsMatch?minutesPlayed:Math.min(90,entryMinute+minutesPlayed)
   const playerGoalIndexes = new Set(shuffledIndexes(teamGoals).slice(0, playerGoals))
   const assistIndexes = new Set(shuffledIndexes(teamGoals).filter(index => !playerGoalIndexes.has(index)).slice(0, playerAssists))
   for (let index = 0; index < teamGoals; index++) {
     const scorer = playerGoalIndexes.has(index) ? input.playerName : pick(teammates)
     const assist = assistIndexes.has(index) ? input.playerName : Math.random() < 0.68 ? pick(teammates) : ''
     drafts.push({
-      minute: Math.round(randomBetween(playerGoalIndexes.has(index) || assistIndexes.has(index) ? Math.max(4, playerEntryMinute + 1) : 4, 88)),
+      minute: Math.round(randomBetween(playerGoalIndexes.has(index) || assistIndexes.has(index) ? Math.max(4, playerEntryMinute + 1) : 4, playerGoalIndexes.has(index)||assistIndexes.has(index)?Math.max(Math.max(4,playerEntryMinute+1),playerExitMinute):88)),
       type: 'goal',
       team: 'player',
       title: 'ГОЛ! ' + scorer,
