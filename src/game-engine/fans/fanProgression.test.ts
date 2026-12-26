@@ -5,7 +5,7 @@ import {createDefaultLifeState} from '../../domain/career/lifeState'
 import {getFanMatchImpact,updateFanProfileAfterMatch} from './fanProgression'
 
 function career(overrides:Partial<Career>={}):Career{
- return {...({week:4,appearances:0,events:[],lifeState:createDefaultLifeState()} as Career),...overrides}
+ return {...({week:4,appearances:0,events:[],lifeState:createDefaultLifeState()} as unknown as Career),...overrides}
 }
 function match(overrides:Partial<SimulatedMatch>={}):SimulatedMatch{
  return {...({id:1,week:4,opponent:'Соперник',homeIsPlayer:true,homeScore:2,awayScore:0,outcome:'win',minutesPlayed:75,rating:8.2,playerGoals:1,playerAssists:1,timeline:[]} as SimulatedMatch),...overrides}
