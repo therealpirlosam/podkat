@@ -72,6 +72,20 @@ const templates:EventTemplate[]=[
   {id:'team-distance-step-up',label:'Взять на себя больше ответственности',description:'Ты предлагаешь помочь с адаптацией новичков и чаще участвовать в командных делах.',effects:{teamChemistry:14,coachTrust:3,morale:3,fatigue:2}},
   {id:'team-distance-ignore',label:'Сказать, что каждый отвечает за себя',description:'Ты остаёшься при своём. Капитан больше не настаивает, но доверие коллектива падает.',effects:{teamChemistry:-7,coachTrust:-2}}
  ]}
+,
+ {id:'fans-first-photo',category:'fans',title:'Болельщики просят фотографию',description:'После матча несколько ребят ждут у выхода со стадиона. Они следили за твоими выступлениями и хотят сделать совместное фото. Пока тебя узнают немногие, но для них эта встреча важна.',cooldownWeeks:12,choices:[
+  {id:'fans-first-photo-yes',label:'Остановиться и сделать фото',description:'Ты уделяешь время болельщикам. Такие небольшие встречи постепенно создают настоящую поддержку.',effects:{fanSupport:8,popularity:2,morale:2,fatigue:1}},
+  {id:'fans-first-photo-no',label:'Поблагодарить и уехать отдыхать',description:'Ты вежливо объясняешь, что после матча нужно восстановиться. Часть болельщиков поймёт, но кто-то расстроится.',effects:{fanSupport:-3,fatigue:-4}}
+ ]},
+ {id:'fans-support-after-poor-match',category:'fans',title:'Болельщики ждут реакции',description:'Последний матч получился неудачным. В соцсетях появились первые критические комментарии, но несколько постоянных болельщиков всё равно поддерживают тебя. Можно ответить спокойно или закрыться от шума.',cooldownWeeks:10,choices:[
+  {id:'fans-answer-calmly',label:'Поблагодарить за поддержку и признать ошибки',description:'Ты не оправдываешься и показываешь, что слышишь людей. Честность укрепляет доверие.',effects:{fanSupport:7,morale:2,popularity:1}},
+  {id:'fans-ignore-noise',label:'Не реагировать на комментарии',description:'Ты сохраняешь личное пространство и не тратишь силы на споры. Большинство быстро переключится на следующий матч.',effects:{fanSupport:-1,morale:1,fatigue:-2}}
+ ]},
+ {id:'fans-young-supporter',category:'fans',title:'Юный болельщик верит в тебя',description:'После игры к тебе подходит мальчишка в шарфе клуба. Он говорит, что тоже играет на твоей позиции и старается повторять твои движения. Для него ты уже пример, хотя сам ещё только строишь карьеру.',cooldownWeeks:18,choices:[
+  {id:'fans-encourage-child',label:'Поддержать его и дать совет',description:'Ты находишь несколько минут, чтобы поговорить о тренировках и вере в себя. Эта встреча остаётся важной для вас обоих.',effects:{fanSupport:10,popularity:3,morale:3}},
+  {id:'fans-quick-thanks',label:'Поблагодарить и ограничиться автографом',description:'Ты тепло расписываешься на шарфе, но не задерживаешься надолго. Небольшой жест всё равно запомнится.',effects:{fanSupport:4,popularity:1}}
+ ]}
+
 
 ]
 
@@ -93,6 +107,10 @@ function candidatesFor(career:Career,state:LifeState):EventTemplate[]{
   if(template.id==='team-debut-congrats'&&career.appearances<5)return false
   if(template.id==='team-young-player'&&(career.appearances<2||career.squad==='Академия'))return false
   if(template.id==='team-disagreement'&&career.week<6)return false
+  if(template.id==='fans-first-photo'&&!(career.appearances>=1&&state.popularity>=3))return false
+  if(template.id==='fans-support-after-poor-match'&&!(state.popularity>=8&&career.lastMatch?.minutesPlayed>0&&(career.lastMatch?.rating??10)<5.8))return false
+  if(template.id==='fans-young-supporter'&&!(state.popularity>=18&&career.appearances>=8))return false
+
   if(template.id==='family-distance-talk'&&!(state.familyBond<=55&&hasRepeatedChoices(state,['family-rest','family-short-call','family-alone'],2)))return false
   if(template.id==='friends-distance-talk'&&!(state.friendship<=58&&hasRepeatedChoices(state,['friends-focus','friends-leave'],2)))return false
   if(template.id==='team-distance-talk'&&!(state.teamChemistry<=45&&hasRepeatedChoices(state,['team-decline','captain-rest','team-dinner-rest','team-avoid'],2)))return false
@@ -134,7 +152,9 @@ export function resolveLifeEvent(career:Career,choiceId:string,createEventId:()=
  const nextState:LifeState={...state,
   familyBond:clamp(state.familyBond+(effects.familyBond??0)),
   friendship:clamp(state.friendship+(effects.friendship??0)),
-  teamChemistry:clamp(state.teamChemistry+(effects.teamChemistry??0))
+  teamChemistry:clamp(state.teamChemistry+(effects.teamChemistry??0)),
+  popularity:clamp(state.popularity+(effects.popularity??0)),
+  fanSupport:clamp(state.fanSupport+(effects.fanSupport??0))
  }
  const resolved=recordHistory(nextState,event,choice.label,choice.description,choice.id)
  const next:Career={...career,lifeState:resolved,morale:clamp(career.morale+(effects.morale??0),20),fatigue:clamp(career.fatigue+(effects.fatigue??0)),coachTrust:clamp(career.coachTrust+(effects.coachTrust??0),15,95)}
