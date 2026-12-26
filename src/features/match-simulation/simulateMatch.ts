@@ -183,6 +183,8 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   }
   if (played && startsMatch && plannedExit) {
     drafts.push({ minute: plannedExit.minute, type: 'substitution', team: 'player', title: 'Замена', detail: input.playerName + ' покидает поле. Вместо него выходит ' + plannedExit.playerInName + '.' })
+  } else if(played&&startsMatch&&minutesPlayed<90) {
+    drafts.push({minute:minutesPlayed,type:'substitution',team:'player',title:'Замена',detail:input.playerName+' покидает поле. Тренер выпускает игрока со скамейки.'})
   }
   for(const substitution of automaticSubstitutions.filter(item=>item.playerInId!==careerPlayerId&&item.playerOutId!==careerPlayerId)){
     drafts.push({minute:substitution.minute,type:'substitution',team:'player',title:'Замена',detail:substitution.playerInName+' выходит вместо '+substitution.playerOutName+'. Причина: '+substitution.reason+'.'})
