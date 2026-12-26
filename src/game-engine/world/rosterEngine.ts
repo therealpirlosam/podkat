@@ -102,7 +102,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
  return next
 }
 export function ageRostersForNewSeason(rosters:Record<string,ClubPlayer[]>):Record<string,ClubPlayer[]>{
- return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,(player.injuryWeeks??0)-4),suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0,suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0}))]))
+ return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,(player.injuryWeeks??0)-4),suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0}))]))
 }
 export function syncCareerPlayer(world:FootballWorld,clubName:string,player:Parameters<typeof attachCareerPlayer>[2]):FootballWorld{
  return attachCareerPlayer(world,clubName,player)
