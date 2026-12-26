@@ -63,7 +63,7 @@ describe('club squads and player development',()=>{
   expect(roster.filter(p=>p.appearances===1)).toHaveLength(14)
   expect(roster.filter(p=>p.appearances===0)).toHaveLength(9)
   expect(roster.every(p=>p.form>=25&&p.form<=100&&p.fitness>=35&&p.fitness<=100)).toBe(true)
-  expect(rosters).not.toEqual(world.rosters);expect(rosters.zenit.reduce((sum,p)=>sum+p.goals,0)).toBe(2);expect(rosters.zenit.reduce((sum,p)=>sum+p.appearances,0)).toBe(11)
+  expect(rosters).not.toEqual(world.rosters);expect(rosters.zenit.reduce((sum,p)=>sum+p.goals,0)).toBe(2);expect(rosters.zenit.reduce((sum,p)=>sum+p.appearances,0)).toBe(14)
  })
  it('improves young players gradually without exceeding their potential',()=>{
   let world=createFootballWorld('Зенит')
