@@ -24,7 +24,6 @@ const templates:Record<PostType,Record<Tone,Omit<SocialPostOption,'id'|'type'|'t
  }
 }
 const clamp=(value:number,min=0,max=100)=>Math.max(min,Math.min(max,value))
-const hash=(value:string)=>{let n=2166136261;for(let i=0;i<value.length;i++){n^=value.charCodeAt(i);n=Math.imul(n,16777619)}return n>>>0}
 
 export function getSocialPostOptions(career:Career):SocialPostOption[]{
  const options:SocialPostOption[]=[]
