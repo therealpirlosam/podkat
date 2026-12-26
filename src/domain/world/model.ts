@@ -26,7 +26,7 @@ export type ClubPlayer = {
  squadLevel:'Основной состав'|'Резервная команда'|'Молодёжная команда'|'Академия'
  isCareerPlayer:boolean
 }
-import type {ClubTeamSelection,FormationId} from './tactics'
+import type {ClubTeamSelection} from './tactics'
 export type {ClubTeamSelection,FormationId} from './tactics'
 export type LeagueResult = 'W'|'D'|'L'
 export type LeagueStanding = {
