@@ -30,7 +30,7 @@ export function getSocialPostOptions(career:Career):SocialPostOption[]{
  const options:SocialPostOption[]=[]
  const add=(type:PostType)=>{for(const tone of ['humble','ambitious','provocative'] as const){const item=templates[type][tone];options.push({id:type+'-'+tone,type,tone,...item})}}
  if(career.matchPlayed&&career.lastMatch?.week===career.week)add('match')
- if(career.trained)add('training')
+ else if(career.trained)add('training')
  add('personal')
  return options
 }
