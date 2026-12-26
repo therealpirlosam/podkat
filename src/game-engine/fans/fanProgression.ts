@@ -23,5 +23,7 @@ export function updateFanProfileAfterMatch(career:Career,result:SimulatedMatch):
  const impact=getFanMatchImpact(career,result)
  if(impact.popularityChange===0&&impact.supportChange===0)return career
  const lifeState:LifeState={...current,popularity:clamp(current.popularity+impact.popularityChange),fanSupport:clamp(current.fanSupport+impact.supportChange)}
- return {...career,lifeState,events:[{id:career.week*1000+career.appearances,week:career.week,title:'Внимание болельщиков',description:impact.reason+' Популярность '+(impact.popularityChange>0?'+'+impact.popularityChange:'без изменений')+', поддержка '+(impact.supportChange>0?'+':'')+impact.supportChange+'.',kind:'career'},...career.events]}
+ const notable=career.appearances===0||result.playerGoals>0||result.playerAssists>0||(result.rating??0)>=7.8
+ const events=notable?[{id:career.week*1000+career.appearances,week:career.week,title:'Внимание болельщиков',description:impact.reason+' Популярность '+(impact.popularityChange>0?'+'+impact.popularityChange:'без изменений')+', поддержка '+(impact.supportChange>0?'+':'')+impact.supportChange+'.',kind:'career' as const},...career.events]:career.events
+ return {...career,lifeState,events}
 }
