@@ -1,5 +1,6 @@
 import type { ClubPlayer, ClubTeamSelection, FootballWorld, LeagueClub, SquadPosition } from '../../domain/world/model'
 import { normalizeTeamSelection } from './teamSelection'
+import { planAutomaticSubstitutions } from './substitutions'
 
 const FIRST_NAMES=['Александр','Максим','Артём','Иван','Даниил','Михаил','Егор','Кирилл','Матвей','Роман','Никита','Дмитрий','Тимур','Лев','Илья','Сергей','Андрей','Руслан','Марк','Георгий','Али','Эмиль','Ярослав','Павел','Антон','Владислав','Денис','Фёдор','Константин','Богдан','Амир','Давид']
 const LAST_NAMES=['Соколов','Кузнецов','Попов','Лебедев','Козлов','Новиков','Морозов','Петров','Волков','Соловьёв','Васильев','Зайцев','Павлов','Семёнов','Голубев','Виноградов','Беляев','Тарасов','Комаров','Орлов','Медведев','Фёдоров','Михайлов','Андреев','Николаев','Гусев','Баранов','Осипов','Жуков','Киселёв','Макаров','Ершов','Захаров','Сергеев','Борисов','Яковлев']
@@ -61,10 +62,9 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   const selection=normalizeTeamSelection(roster,world.teamSelections?.[club.id])
   const selectedIds=new Set(selection.startingXI)
   const startingPlayers=fixture?roster.filter(player=>selectedIds.has(player.id)):[]
-  const substituteCandidates=selection.bench.map(id=>roster.find(player=>player.id===id)).filter((player):player is ClubPlayer=>Boolean(player))
-  const selectedSubstitutes=['Защитник','Полузащитник','Нападающий'].map(position=>substituteCandidates.find(player=>player.position===position)?.id).filter((id):id is string=>Boolean(id))
-  for(const id of selection.bench){if(selectedSubstitutes.length>=3)break;if(!selectedSubstitutes.includes(id)&&roster.find(player=>player.id===id)?.position!=='Вратарь')selectedSubstitutes.push(id)}
-  const substituteIds=new Set(fixture?selectedSubstitutes:[])
+  const scoreDifference=fixture?(isHome?fixture.homeScore!-fixture.awayScore!:fixture.awayScore!-fixture.homeScore!):0
+  const substitutionPlan=fixture?planAutomaticSubstitutions(roster,selection,scoreDifference):[]
+  const substituteIds=new Set(substitutionPlan.map(item=>item.playerInId))
   const starters=new Set(startingPlayers.map(player=>player.id))
   const goalCounts=new Map<string,number>()
   const assistCounts=new Map<string,number>()
