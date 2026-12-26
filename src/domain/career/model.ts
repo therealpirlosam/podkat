@@ -1,6 +1,7 @@
 import type { AvatarOptions, Position } from '../player/model'
 import type { SimulatedMatch } from '../match/model'
 import type { PositionCompetitor } from '../club/model'
+import type { FootballWorld } from '../world/model'
 
 export type CareerStats = { speed:number; shooting:number; passing:number; dribbling:number; defending:number; physical:number; tactical:number }
 export type EventItem = { id:number; week:number; title:string; description:string; kind:'match'|'training'|'career' }
@@ -36,7 +37,7 @@ export type Career = {
   firstName:string; lastName:string; nationality:string; city:string; position:Position; foot:string; origin:string
   traits:[string,string,string]; club:string; avatar:AvatarOptions; skills:Record<string,number>
   skillProgress:Record<string,number>; fatigue:number; weeklyTraining:WeeklyTrainingState
-  ratingHistory:RatingHistoryItem[]; trainingSituationHistory:string[]; lifeState?:LifeState
+  ratingHistory:RatingHistoryItem[]; trainingSituationHistory:string[]; lifeState?:LifeState; world?:FootballWorld
   squad:string; week:number; age:number; stats:CareerStats; ovr:number; potential:number; form:number; morale:number
   coachTrust:number; appearances:number; goals:number; assists:number; events:EventItem[]
   trained:boolean; matchPlayed:boolean; lastMatch?:SimulatedMatch|null; competitors:PositionCompetitor[]
