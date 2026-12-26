@@ -20,6 +20,27 @@ describe('training outcomes',()=>{
  it('applies situation effects and character bonuses',()=>{const generated=createWeeklyTraining({position:'Центральный нападающий',week:3,fatigue:0});const choiceId=generated.situation?.choices[0].id??null;const result=completeTrainingSession(makeCareer({week:3,traits:['Самоуверенный','Лидер','Командный игрок'],weeklyTraining:generated}),choiceId);expect(result.coachTrust).toBeGreaterThan(65);expect(result.fatigue).toBeGreaterThan(0)})
  it('makes a volatile player lose more trust after arguing',()=>{const state={...createWeeklyTraining({position:'Центральный нападающий',week:3,fatigue:0}),situation:{id:'training-duel',title:'Конкурент задаёт темп',description:'Проверка характера',choices:[{id:'tilt',label:'Спорить',description:'Проверка',progressMultiplier:1,fatigueDelta:0,trustDelta:-3,moraleDelta:-2}]}};const calm=completeTrainingSession(makeCareer({week:3,weeklyTraining:state}), 'tilt');const volatile=completeTrainingSession(makeCareer({week:3,traits:['Вспыльчивый','Лидер','Командный игрок'],weeklyTraining:state}), 'tilt');expect(volatile.coachTrust).toBeLessThan(calm.coachTrust)})
  it('records an overall-rating increase with the week and reason',()=>{const skills={finishing:65,shooting:60,shotPower:60,speed:60,acceleration:60,dribbling:60,heading:60,weakFoot:60,shortPassing:60};const state=createWeeklyTraining({position:'Центральный нападающий',week:1,fatigue:0});const base=makeCareer({skills,ovr:calculateOvr(skills,'Центральный нападающий'),skillProgress:{dribbling:95,shortPassing:95,weakFoot:95},weeklyTraining:state,ratingHistory:[]});const result=completeTrainingSession(base,null);expect(result.ovr).toBeGreaterThan(base.ovr);expect(result.ratingHistory[result.ratingHistory.length-1]).toMatchObject({week:1,from:base.ovr,to:result.ovr,change:result.ovr-base.ovr})})
+ it('uses team chemistry to offer different training situations',()=>{
+  const base={position:'Центральный нападающий' as const,fatigue:0,coachTrust:65,form:65,ovr:56,appearances:4,traits:['Лидер','Хладнокровный','Командный игрок'] as [string,string,string],squad:'Молодёжная команда',lastMatch:null,trainingSituationHistory:[] as string[]}
+  const lowIds=new Set<string>()
+  const highIds=new Set<string>()
+  for(let week=3;week<=90;week++){
+   const low=createWeeklyTraining({...base,week,lifeState:{familyBond:60,friendship:60,teamChemistry:25,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
+   const high=createWeeklyTraining({...base,week,lifeState:{familyBond:60,friendship:60,teamChemistry:85,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
+   if(low.situation)lowIds.add(low.situation.id)
+   if(high.situation)highIds.add(high.situation.id)
+  }
+  expect(lowIds).toContain('team-tension-drill')
+  expect(highIds).toContain('team-combination-drill')
+ })
+ it('applies team chemistry changes from a training decision',()=>{
+  const base=makeCareer({lifeState:{familyBond:65,friendship:65,teamChemistry:50,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
+  const weekly={...createWeeklyTraining({position:base.position,week:3,fatigue:0}),situation:{id:'captain-request',title:'Просьба капитана',description:'Проверка',choices:[{id:'help',label:'Помочь',description:'Работа с партнёрами',progressMultiplier:1,fatigueDelta:0,trustDelta:0,moraleDelta:0,teamChemistryDelta:8}]}}
+  const result=completeTrainingSession({...base,week:3,weeklyTraining:weekly},'help')
+  expect(result.lifeState?.teamChemistry).toBe(58)
+  expect(result.weeklyTraining.outcome?.teamChemistryChange).toBe(8)
+  expect(result.weeklyTraining.outcome?.description).toContain('Командная химия +8')
+ })
  it('remembers resolved situations to prevent immediate repeats',()=>{const state=createWeeklyTraining({position:'Центральный нападающий',week:3,fatigue:0});const result=completeTrainingSession(makeCareer({week:3,weeklyTraining:state}),state.situation?.choices[0].id??null);expect(result.trainingSituationHistory).toContain(state.situation?.id)})
  it('rejects duplicate sessions',()=>{expect(()=>completeTrainingSession(makeCareer({trained:true}),null)).toThrow('уже завершена')})
 })
