@@ -21,6 +21,8 @@ export type MatchSimulationInput = {
   teamChemistry?: number
   opponent?: string
   homeIsPlayer?: boolean
+  clubStrength?: number
+  opponentStrength?: number
 }
 
 const opponentsByTier = [
@@ -60,16 +62,16 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const squadTier = input.squad === 'Основной состав' ? 3 : input.squad === 'Резервная команда' ? 2 : input.squad === 'Молодёжная команда' ? 1 : 0
   const opponentPool = opponentsByTier[squadTier]
   const opponent = input.opponent ?? opponentPool[(input.week - 1) % opponentPool.length]
-  const opponentStrength = Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
+  const homeIsPlayer = input.homeIsPlayer ?? input.week % 2 === 1
   const chemistry = getTeamChemistryImpact(input.teamChemistry ?? 50)
   const playerContribution = (input.ovr - 50) * 0.32 + (input.form - 60) * 0.07 + (input.morale - 60) * 0.035
-  const teamStrength = clamp(56 + playerContribution + squadTier * 1.5 + chemistry.teamStrengthDelta, 48, 78)
+  const teamStrength = clamp(input.clubStrength ?? (56 + playerContribution + squadTier * 1.5), 48, 95) + (homeIsPlayer ? 2 : 0) + chemistry.teamStrengthDelta
+  const opponentStrength = input.opponentStrength ?? Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
   const strengthDifference = teamStrength - opponentStrength
   const expectedFor = clamp(1.25 + strengthDifference * 0.045 + chemistry.expectedGoalsDelta, 0.35, 2.45)
   const expectedAgainst = clamp(1.3 - strengthDifference * 0.035, 0.35, 2.35)
   const teamGoals = poisson(expectedFor)
   const opponentGoals = poisson(expectedAgainst)
-  const homeIsPlayer = input.homeIsPlayer ?? input.week % 2 === 1
   const homeScore = homeIsPlayer ? teamGoals : opponentGoals
   const awayScore = homeIsPlayer ? opponentGoals : teamGoals
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
