@@ -4,6 +4,7 @@ import { ageRostersForNewSeason, createClubRosters, developClubRosters, getSquad
 import { createTeamSelection } from './teamSelection'
 import { DEFAULT_FORMATION, FORMATIONS } from '../../domain/world/tactics'
 import { getFormation } from './teamSelection'
+import { getBenchDepthImpact } from './substitutions'
 
 const CLUBS:LeagueClub[]=[
  {id:'zenit',name:'Зенит',city:'Санкт-Петербург',strength:82},
@@ -94,8 +95,10 @@ function simulateFixture(fixture:LeagueFixture,clubs:LeagueClub[],world:Football
  const difference=homeStrength-awayStrength+3
  const homeTactics=getFormation(world.teamSelections?.[home.id]?.formation)
  const awayTactics=getFormation(world.teamSelections?.[away.id]?.formation)
- const homeExpected=Math.max(.35,Math.min(2.8,1.35+difference*.035+homeTactics.attackModifier*.055-awayTactics.defenceModifier*.035))
- const awayExpected=Math.max(.3,Math.min(2.4,1.15-difference*.03+awayTactics.attackModifier*.055-homeTactics.defenceModifier*.035))
+ const homeBenchImpact=getBenchDepthImpact(world.rosters[home.id]??[],world.teamSelections[home.id])
+ const awayBenchImpact=getBenchDepthImpact(world.rosters[away.id]??[],world.teamSelections[away.id])
+ const homeExpected=Math.max(.35,Math.min(2.8,1.35+difference*.035+homeTactics.attackModifier*.055-awayTactics.defenceModifier*.035+homeBenchImpact))
+ const awayExpected=Math.max(.3,Math.min(2.4,1.15-difference*.03+awayTactics.attackModifier*.055-homeTactics.defenceModifier*.035+awayBenchImpact))
  return {homeScore:poisson(homeExpected,random),awayScore:poisson(awayExpected,random)}
 }
 function standingsFrom(fixtures:LeagueFixture[],clubs:LeagueClub[]):LeagueStanding[]{
