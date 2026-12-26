@@ -34,7 +34,7 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const fatigue=typeof old.fatigue==='number'?Math.max(0,Math.min(100,old.fatigue)):0
  const ratingHistory=Array.isArray(old.ratingHistory)?old.ratingHistory:[{week:old.week||1,from:null,to:ovr,change:0,reason:'История начата с текущего рейтинга'}]
  const trainingSituationHistory=Array.isArray(old.trainingSituationHistory)?old.trainingSituationHistory:[]
- const lifeState=old.lifeState&&typeof old.lifeState==='object'?old.lifeState:createDefaultLifeState()
+ const lifeState=old.lifeState&&typeof old.lifeState==='object'?{...createDefaultLifeState(),...old.lifeState}:createDefaultLifeState()
  const skillProgress=old.skillProgress&&typeof old.skillProgress==='object'?old.skillProgress:{}
  const completed=Boolean(old.trained||old.matchPlayed)
  const weeklyTraining=old.weeklyTraining?.plan
