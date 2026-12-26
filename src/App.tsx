@@ -82,7 +82,7 @@ function App(){
   const result=simulateMatch({
    opponent:getLeagueClub(world,opponentId).name,homeIsPlayer:playerIsHome,
    week:career.week,club:career.club,playerName:career.firstName+' '+career.lastName,clubStrength:getSquadStrength(world.rosters[playerClubId]??[]),opponentStrength:getSquadStrength(world.rosters[opponentId]??[]),position:career.position,ovr:career.ovr,
-   form:career.form,morale:career.morale,fatigue:career.fatigue,coachTrust:career.coachTrust,traits:career.traits,squad:career.squad,skills:career.skills,competitionRank:competition?.rank??2,teamChemistry:lifeState.teamChemistry,injuryWeeks:(career.injuryWeeks??0),suspensionMatches:(career.suspensionMatches??0),yellowCards:(career.yellowCards??0)
+   form:career.form,morale:career.morale,fatigue:career.fatigue,coachTrust:career.coachTrust,traits:career.traits,squad:career.squad,skills:career.skills,competitionRank:competition?.rank??2,teamChemistry:lifeState.teamChemistry,injuryWeeks:(career.injuryWeeks??0),suspensionMatches:(career.suspensionMatches??0),yellowCards:(career.yellowCards??0),selectionRole:career.squad==='Основной состав'&&playerClubId?(playerTeamSelection?.startingXI.includes('career-player-'+playerClubId)?'starter':playerTeamSelection?.bench.includes('career-player-'+playerClubId)?'bench':'reserve'):undefined
   })
   const played=result.minutesPlayed>0
   const resultText=result.outcome==='win'?'Победа':result.outcome==='draw'?'Ничья':'Поражение'
