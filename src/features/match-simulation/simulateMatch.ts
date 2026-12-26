@@ -1,4 +1,6 @@
 import type { Position } from '../../domain/player/model'
+import type { FormationId } from '../../domain/world/tactics'
+import { getFormation } from '../../game-engine/world/teamSelection'
 import { getTeamChemistryImpact } from '../../game-engine/team/teamChemistry'
 import type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
 export type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
@@ -27,6 +29,8 @@ export type MatchSimulationInput = {
   suspensionMatches?:number
   yellowCards?:number
   selectionRole?:'starter'|'bench'|'reserve'
+  formation?:FormationId
+  opponentFormation?:FormationId
 }
 
 const opponentsByTier = [
@@ -68,12 +72,14 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const opponent = input.opponent ?? opponentPool[(input.week - 1) % opponentPool.length]
   const homeIsPlayer = input.homeIsPlayer ?? input.week % 2 === 1
   const chemistry = getTeamChemistryImpact(input.teamChemistry ?? 50)
+  const teamTactics=getFormation(input.formation)
+  const opponentTactics=getFormation(input.opponentFormation)
   const playerContribution = (input.ovr - 50) * 0.32 + (input.form - 60) * 0.07 + (input.morale - 60) * 0.035
   const teamStrength = clamp(input.clubStrength ?? (56 + playerContribution + squadTier * 1.5), 48, 95) + (homeIsPlayer ? 2 : 0) + chemistry.teamStrengthDelta
   const opponentStrength = input.opponentStrength ?? Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
   const strengthDifference = teamStrength - opponentStrength
-  const expectedFor = clamp(1.25 + strengthDifference * 0.045 + chemistry.expectedGoalsDelta, 0.35, 2.45)
-  const expectedAgainst = clamp(1.3 - strengthDifference * 0.035, 0.35, 2.35)
+  const expectedFor = clamp(1.25 + strengthDifference * 0.045 + chemistry.expectedGoalsDelta + teamTactics.attackModifier*.055 - opponentTactics.defenceModifier*.035, 0.35, 2.45)
+  const expectedAgainst = clamp(1.3 - strengthDifference * 0.035 + opponentTactics.attackModifier*.055 - teamTactics.defenceModifier*.035, 0.35, 2.35)
   const teamGoals = poisson(expectedFor)
   const opponentGoals = poisson(expectedAgainst)
   const homeScore = homeIsPlayer ? teamGoals : opponentGoals
