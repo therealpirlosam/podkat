@@ -16,6 +16,7 @@ describe('automatic match substitutions',()=>{
   expect(new Set(plan.map(item=>item.playerInId)).size).toBe(plan.length)
   expect(new Set(plan.map(item=>item.playerOutId)).size).toBe(plan.length)
  })
+ it('uses the manager priority order when two substitutes can fill the same position',()=>{const world=createFootballWorld('Зенит');const roster=world.rosters.zenit;const selection=createTeamSelection(roster,'4-3-3');const attackers=selection.bench.filter(id=>roster.find(player=>player.id===id)?.position==='Нападающий');const ordered={...selection,bench:[...selection.bench.filter(id=>!attackers.includes(id)),attackers[1],attackers[0]]};const plan=planAutomaticSubstitutions(roster,ordered,-2);expect(plan[0].playerInId).toBe(attackers[1])})
  it('prioritizes tired or booked players for replacement',()=>{
   const world=createFootballWorld('Зенит')
   const roster=world.rosters.zenit
