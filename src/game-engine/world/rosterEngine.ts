@@ -57,7 +57,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   const isHome=fixture?.homeClubId===club.id
   const won=fixture?((isHome?fixture.homeScore!:fixture.awayScore!)>(isHome?fixture.awayScore!:fixture.homeScore!)):false
   const drew=fixture?fixture.homeScore===fixture.awayScore:false
-  const startingPlayers=fixture?roster.filter(p=>p.squadLevel==='Основной состав'&&p.injuryWeeks===0&&p.suspensionMatches===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
+  const startingPlayers=fixture?roster.filter(p=>!p.isCareerPlayer&&p.squadLevel==='Основной состав'&&p.injuryWeeks===0&&p.suspensionMatches===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
    const limit:Record<SquadPosition,number>={'Вратарь':1,'Защитник':4,'Полузащитник':3,'Нападающий':3}
    if(picked.filter(x=>x.position===p.position).length<limit[p.position])picked.push(p)
    return picked
@@ -77,6 +77,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   next[club.id]=roster.map(player=>{
    const random=randomFor(hash(player.id+'-'+world.season+'-'+world.currentRound))
    const isCareerPlayer=player.isCareerPlayer
+   const starter=starters.has(player.id)
    const sufferedInjury=!isCareerPlayer&&starter&&random()<0.022
    const receivedRedCard=!isCareerPlayer&&starter&&random()<0.008
    const receivedYellowCard=!isCareerPlayer&&starter&&!receivedRedCard&&random()<(player.position==='Защитник'?0.19:player.position==='Полузащитник'?0.14:0.08)
@@ -84,15 +85,14 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
    const yellowBan=yellowTotal>=4
    const newSuspension=receivedRedCard?2:yellowBan?1:0
    const nextYellowCards=receivedRedCard||yellowBan?0:yellowTotal
-   const nextInjuryWeeks=sufferedInjury?1+Math.floor(random()*3):Math.max(0,player.injuryWeeks-(fixture?1:0))
-   const nextSuspensionMatches=newSuspension||Math.max(0,player.suspensionMatches-(fixture?1:0))
+   const nextInjuryWeeks=isCareerPlayer?player.injuryWeeks:sufferedInjury?1+Math.floor(random()*3):Math.max(0,player.injuryWeeks-(fixture?1:0))
+   const nextSuspensionMatches=isCareerPlayer?player.suspensionMatches:newSuspension||Math.max(0,player.suspensionMatches-(fixture?1:0))
    let overall=player.overall
    let progress=player.developmentProgress
    const ageFactor=player.age<=21?3:player.age<=24?2:player.age<=28?1:player.age>=32?-2:0
    progress+=ageFactor
    if(progress>=100&&overall<player.potential){overall++;progress-=100}
    if(progress<=-100&&player.age>=32&&overall>Math.max(45,player.potential-12)){overall--;progress+=100}
-   const starter=starters.has(player.id)
    const resultForm=fixture?(won?2:drew?0:-2):0
    const form=clamp(Math.round(player.form+(starter?resultForm:0)+(random()-.5)*2),25,100)
    const fitness=clamp(player.fitness+(starter?-1:fixture?3:2),35,100)
