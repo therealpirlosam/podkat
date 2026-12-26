@@ -1,5 +1,7 @@
 import type { Position } from '../../domain/player/model'
 import type { FormationId } from '../../domain/world/tactics'
+import type { ClubPlayer, ClubTeamSelection } from '../../domain/world/model'
+import { planAutomaticSubstitutions } from '../../game-engine/world/substitutions'
 import { getFormation } from '../../game-engine/world/teamSelection'
 import { getTeamChemistryImpact } from '../../game-engine/team/teamChemistry'
 import type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
@@ -31,6 +33,8 @@ export type MatchSimulationInput = {
   selectionRole?:'starter'|'bench'|'reserve'
   formation?:FormationId
   opponentFormation?:FormationId
+  teamRoster?:ClubPlayer[]
+  teamSelection?:ClubTeamSelection
 }
 
 const opponentsByTier = [
@@ -90,15 +94,20 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const unavailable=(input.injuryWeeks??0)>0||(input.suspensionMatches??0)>0
   const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025) - input.fatigue * 0.003 + chemistry.selectionDelta, 0.12, 0.94)
   const competitionAdjustment = ((input.competitionRank ?? 2) - 2) * -0.035
-  const played = !unavailable && (input.selectionRole==='starter'?true:input.selectionRole==='bench'?Math.random()<clamp(0.35+input.coachTrust*.004-input.fatigue*.002,0.2,0.78):input.selectionRole==='reserve'?false:Math.random()<clamp(starterChance+competitionAdjustment,0.15,0.96))
+  const automaticSubstitutions=input.teamRoster&&input.teamSelection?planAutomaticSubstitutions(input.teamRoster,input.teamSelection,teamGoals-opponentGoals):[]
+  const careerPlayerId=input.teamRoster?.find(player=>player.isCareerPlayer)?.id
+  const plannedEntry=automaticSubstitutions.find(item=>item.playerInId===careerPlayerId)
+  const plannedExit=automaticSubstitutions.find(item=>item.playerOutId===careerPlayerId)
+  const hasSavedSubstitutionPlan=Boolean(input.teamRoster&&input.teamSelection)
+  const played = !unavailable && (input.selectionRole==='starter'?true:input.selectionRole==='bench'?(hasSavedSubstitutionPlan?Boolean(plannedEntry):Math.random()<clamp(0.35+input.coachTrust*.004-input.fatigue*.002,0.2,0.78)):input.selectionRole==='reserve'?false:Math.random()<clamp(starterChance+competitionAdjustment,0.15,0.96))
   const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012 - input.fatigue * 0.002, 0.08, 0.92)
   const startsMatch = played && (input.selectionRole==='starter'?true:input.selectionRole==='bench'?false:Math.random()<clamp(starterRoleChance+competitionAdjustment*1.4,0.1,0.95))
   const fatigueMinutesPenalty = Math.min(18, Math.round(input.fatigue * 0.16))
-  let minutesPlayed = !played ? 0 : Math.max(8, Math.round((startsMatch ? randomBetween(55, 90) : randomBetween(12, 38)) - fatigueMinutesPenalty))
+  let minutesPlayed = !played ? 0 : startsMatch ? Math.max(8,(plannedExit?.minute??Math.round(randomBetween(55,90)))-fatigueMinutesPenalty) : Math.max(8,(90-(plannedEntry?.minute??Math.round(randomBetween(52,82))))-fatigueMinutesPenalty)
   const redCard=played&&Math.random()<0.008
   const yellowCard=played&&!redCard&&Math.random()<(input.position.includes('защитник')?0.19:input.position.includes('полузащитник')?0.14:0.08)
   const injury=played&&!redCard&&Math.random()<0.022
-  const entryMinute=played&&!startsMatch?Math.max(1,90-minutesPlayed):0
+  const entryMinute=played&&!startsMatch?(plannedEntry?.minute??Math.max(1,90-minutesPlayed)):0
   const redCardMinute=redCard?Math.round(randomBetween(startsMatch?18:entryMinute+3,startsMatch?78:Math.min(86,entryMinute+20))):0
   const injuryMinute=injury?Math.round(randomBetween(startsMatch?12:entryMinute+2,startsMatch?82:Math.min(88,entryMinute+18))):0
   if(redCard)minutesPlayed=Math.max(1,Math.min(minutesPlayed,startsMatch?redCardMinute:redCardMinute-entryMinute))
@@ -170,20 +179,17 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   }
 
   if (played && !startsMatch) {
-    drafts.push({ minute: playerEntryMinute, type: 'substitution', team: 'player', title: 'Выход на поле', detail: input.playerName + ' вступает в игру.' })
+    drafts.push({ minute: playerEntryMinute, type: 'substitution', team: 'player', title: 'Выход на поле', detail: input.playerName + ' выходит вместо ' + (plannedEntry?.playerOutName??'партнёра по команде') + '.' })
   }
-  if (played && startsMatch && minutesPlayed < 90) {
-    drafts.push({ minute: minutesPlayed, type: 'substitution', team: 'player', title: 'Замена', detail: input.playerName + ' покидает поле после ' + minutesPlayed + ' минут игры.' })
+  if (played && startsMatch && plannedExit) {
+    drafts.push({ minute: plannedExit.minute, type: 'substitution', team: 'player', title: 'Замена', detail: input.playerName + ' покидает поле. Вместо него выходит ' + plannedExit.playerInName + '.' })
+  }
+  for(const substitution of automaticSubstitutions.filter(item=>item.playerInId!==careerPlayerId&&item.playerOutId!==careerPlayerId)){
+    drafts.push({minute:substitution.minute,type:'substitution',team:'player',title:'Замена',detail:substitution.playerInName+' выходит вместо '+substitution.playerOutName+'. Причина: '+substitution.reason+'.'})
   }
   for (const team of ['player', 'opponent'] as const) {
-    if (Math.random() < 0.82) {
-      drafts.push({
-        minute: Math.round(randomBetween(55, 82)),
-        type: 'substitution',
-        team,
-        title: 'Замена',
-        detail: team === 'player' ? pick(teammates) + ' выходит вместо партнёра по команде.' : pick(opponents) + ' выходит на поле.'
-      })
+    if(team==='opponent'&&Math.random()<0.82){
+      drafts.push({minute:Math.round(randomBetween(55,82)),type:'substitution',team,title:'Замена',detail:pick(opponents)+' выходит вместо партнёра по команде.'})
     }
     if (Math.random() < 0.55) {
       drafts.push({
