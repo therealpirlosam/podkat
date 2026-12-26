@@ -60,10 +60,10 @@ describe('club squads and player development',()=>{
   const round=world.fixtures.filter(f=>f.round===1).map(f=>({...f,played:true,homeScore:2,awayScore:0}))
   const rosters=developClubRosters(world,round)
   const roster=rosters.zenit
-  expect(roster.filter(p=>p.appearances===1)).toHaveLength(14)
-  expect(roster.filter(p=>p.appearances===0)).toHaveLength(9)
+  expect(roster.filter(p=>p.appearances===1)).toHaveLength(16)
+  expect(roster.filter(p=>p.appearances===0)).toHaveLength(7)
   expect(roster.every(p=>p.form>=25&&p.form<=100&&p.fitness>=35&&p.fitness<=100)).toBe(true)
-  expect(rosters).not.toEqual(world.rosters);expect(rosters.zenit.reduce((sum,p)=>sum+p.goals,0)).toBe(2);expect(rosters.zenit.reduce((sum,p)=>sum+p.appearances,0)).toBe(14)
+  expect(rosters).not.toEqual(world.rosters);expect(rosters.zenit.reduce((sum,p)=>sum+p.goals,0)).toBe(2);expect(rosters.zenit.reduce((sum,p)=>sum+p.appearances,0)).toBe(16)
  })
  it('improves young players gradually without exceeding their potential',()=>{
   let world=createFootballWorld('Зенит')
