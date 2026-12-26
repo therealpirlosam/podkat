@@ -36,20 +36,24 @@ export function assignPlayerToSelection(roster:ClubPlayer[],selection:ClubTeamSe
  const player=available(roster).find(item=>item.id===playerId)
  if(!player)return selection
  const next=normalizeTeamSelection(roster,selection)
- const starters=next.startingXI.filter(id=>id!==playerId)
- const bench=next.bench.filter(id=>id!==playerId)
+ const starters=[...next.startingXI]
+ const bench=[...next.bench]
  if(role==='starter'){
-  if(next.startingXI.includes(playerId))return normalizeTeamSelection(roster,{...next,startingXI:starters,bench:[...bench,playerId]})
-  const shape=getFormation(next.formation)
-  const limit:Record<ClubPlayer['position'],number>={'Вратарь':1,'Защитник':shape.defenders,'Полузащитник':shape.midfielders,'Нападающий':shape.forwards}
-  const same=starters.map(id=>roster.find(item=>item.id===id)).filter((item):item is ClubPlayer=>Boolean(item)&&item.position===player.position).sort(byQuality)
-  const displaced=same[same.length-1]
-  if(!displaced)return next
-  const updated=starters.filter(id=>id!==displaced.id)
-  return normalizeTeamSelection(roster,{...next,startingXI:[...updated,playerId],bench:[...bench,displaced.id]})
+  if(starters.includes(playerId))return next
+  const displacedId=starters.filter(id=>roster.find(item=>item.id===id)?.position===player.position).sort((a,b)=>byQuality(roster.find(item=>item.id===b)!,roster.find(item=>item.id===a)!))[0]
+  if(!displacedId)return next
+  const nextBench=bench.filter(id=>id!==playerId)
+  nextBench.push(displacedId)
+  return normalizeTeamSelection(roster,{...next,startingXI:starters.map(id=>id===displacedId?playerId:id),bench:nextBench})
  }
- if(next.bench.includes(playerId))return normalizeTeamSelection(roster,{...next,bench,startingXI:[...starters,playerId]})
- const displaced=bench.map(id=>roster.find(item=>item.id===id)).filter((item):item is ClubPlayer=>Boolean(item)&&item.position===player.position).sort(byQuality).pop()
- const updated=displaced?bench.filter(id=>id!==displaced.id):bench.slice(0,6)
- return normalizeTeamSelection(roster,{...next,bench:[...updated,playerId],startingXI:displaced?[...starters,displaced.id]:starters})
+ if(bench.includes(playerId))return next
+ if(starters.includes(playerId)){
+  const replacementId=bench.find(id=>roster.find(item=>item.id===id)?.position===player.position)
+  if(!replacementId)return next
+  return normalizeTeamSelection(roster,{...next,startingXI:starters.map(id=>id===playerId?replacementId:id),bench:bench.map(id=>id===replacementId?playerId:id)})
+ }
+ if(bench.length<7)return normalizeTeamSelection(roster,{...next,bench:[...bench,playerId]})
+ const displacedId=bench.filter(id=>roster.find(item=>item.id===id)?.position===player.position).sort((a,b)=>byQuality(roster.find(item=>item.id===a)!,roster.find(item=>item.id===b)!))[0]
+ if(!displacedId)return next
+ return normalizeTeamSelection(roster,{...next,bench:bench.map(id=>id===displacedId?playerId:id)})
 }
