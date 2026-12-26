@@ -29,7 +29,7 @@ export function attachCareerPlayer(world:FootballWorld,clubName:string,player:{f
  return {...world,rosters:{...world.rosters,[club.id]:[...existing,careerPlayer]}}
 }
 export function getSquadStrength(roster:ClubPlayer[]):number{
- const available=roster.filter(player=>player.squadLevel==='Основной состав'&&player.injuryWeeks===0&&player.suspensionMatches===0)
+ const available=roster.filter(player=>player.squadLevel==='Основной состав'&&(player.injuryWeeks??0)===0&&(player.suspensionMatches??0)===0)
  const pick=(position:SquadPosition,count:number)=>available.filter(player=>player.position===position).sort((a,b)=>b.overall-a.overall).slice(0,count)
  const lineup=[...pick('Вратарь',1),...pick('Защитник',4),...pick('Полузащитник',3),...pick('Нападающий',3)]
  if(lineup.length<11){const fallback=available.sort((a,b)=>b.overall-a.overall).slice(0,11);return fallback.reduce((sum,p)=>sum+p.overall,0)/Math.max(1,fallback.length)}
@@ -81,12 +81,12 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
    const sufferedInjury=!isCareerPlayer&&starter&&random()<0.022
    const receivedRedCard=!isCareerPlayer&&starter&&random()<0.008
    const receivedYellowCard=!isCareerPlayer&&starter&&!receivedRedCard&&random()<(player.position==='Защитник'?0.19:player.position==='Полузащитник'?0.14:0.08)
-   const yellowTotal=player.yellowCards+(receivedYellowCard?1:0)
+   const yellowTotal=(player.yellowCards??0)+(receivedYellowCard?1:0)
    const yellowBan=yellowTotal>=4
    const newSuspension=receivedRedCard?2:yellowBan?1:0
    const nextYellowCards=receivedRedCard||yellowBan?0:yellowTotal
-   const nextInjuryWeeks=isCareerPlayer?player.injuryWeeks:sufferedInjury?1+Math.floor(random()*3):Math.max(0,player.injuryWeeks-(fixture?1:0))
-   const nextSuspensionMatches=isCareerPlayer?player.suspensionMatches:newSuspension||Math.max(0,player.suspensionMatches-(fixture?1:0))
+   const nextInjuryWeeks=isCareerPlayer?player.injuryWeeks:sufferedInjury?1+Math.floor(random()*3):Math.max(0,(player.injuryWeeks??0)-(fixture?1:0))
+   const nextSuspensionMatches=isCareerPlayer?player.suspensionMatches:newSuspension||Math.max(0,(player.suspensionMatches??0)-(fixture?1:0))
    let overall=player.overall
    let progress=player.developmentProgress
    const ageFactor=player.age<=21?3:player.age<=24?2:player.age<=28?1:player.age>=32?-2:0
@@ -102,7 +102,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
  return next
 }
 export function ageRostersForNewSeason(rosters:Record<string,ClubPlayer[]>):Record<string,ClubPlayer[]>{
- return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,player.injuryWeeks-4)}))]))
+ return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,(player.injuryWeeks??0)-4),suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0}))]))
 }
 export function syncCareerPlayer(world:FootballWorld,clubName:string,player:Parameters<typeof attachCareerPlayer>[2]):FootballWorld{
  return attachCareerPlayer(world,clubName,player)
