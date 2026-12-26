@@ -1,5 +1,6 @@
 import type { Career, TrainingChoice, TrainingPlan, WeeklyTrainingState } from '../../domain/career/model'
 import { calculateOvr } from '../player/calculateOvr'
+import { createDefaultLifeState } from '../../domain/career/lifeState'
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v))
 function skillsForPlan(category:TrainingPlan['category'],position:Career['position']):string[]{
@@ -15,7 +16,7 @@ function skillsForPlan(category:TrainingPlan['category'],position:Career['positi
  if(category==='Физика')return ['stamina','strength','acceleration']
  return position==='Центральный нападающий'?['finishing','shooting','positioning']:['shortPassing','crossing','dribbling']
 }
-type SituationContext = Pick<Career,'week'|'fatigue'|'position'|'coachTrust'|'form'|'ovr'|'appearances'|'traits'|'squad'|'lastMatch'>
+type SituationContext = Pick<Career,'week'|'fatigue'|'position'|'coachTrust'|'form'|'ovr'|'appearances'|'traits'|'squad'|'lastMatch'|'lifeState'>
 type SituationTemplate = { id:string; title:string; description:string; eligible:(career:SituationContext)=>boolean; choices:TrainingChoice[] }
 const situations:SituationTemplate[]=[
  {id:'training-duel',title:'Конкурент задаёт темп',description:'На двустороннем упражнении игрок твоей позиции действует особенно уверенно. Как ответишь?',eligible:c=>c.week>1&&c.week%4!==1,choices:[
@@ -35,8 +36,8 @@ const situations:SituationTemplate[]=[
   {id:'study',label:'Изучить детали',description:'Лучше читать игру и быстрее принимать решения.',progressMultiplier:1.2,fatigueDelta:0,trustDelta:2,moraleDelta:1},
   {id:'skim',label:'Ограничиться основными моментами',description:'Сохранить силы, но получить меньше пользы от разбора.',progressMultiplier:.9,fatigueDelta:-1,trustDelta:0,moraleDelta:0}]},
  {id:'captain-request',title:'Просьба капитана',description:'Капитан просит помочь молодым игрокам освоить упражнение. Тренер наблюдает за твоей реакцией.',eligible:c=>c.week>2,choices:[
-  {id:'help',label:'Помочь партнёрам',description:'Укрепить командные связи и показать ответственность.',progressMultiplier:1.05,fatigueDelta:2,trustDelta:3,moraleDelta:2},
-  {id:'focus-own',label:'Сосредоточиться на своей работе',description:'Не распыляться и выполнить личное задание.',progressMultiplier:1.15,fatigueDelta:1,trustDelta:0,moraleDelta:0}]},
+  {id:'help',label:'Помочь партнёрам',description:'Укрепить командные связи и показать ответственность.',progressMultiplier:1.05,fatigueDelta:2,trustDelta:3,moraleDelta:2,teamChemistryDelta:4},
+  {id:'focus-own',label:'Сосредоточиться на своей работе',description:'Не распыляться и выполнить личное задание.',progressMultiplier:1.15,fatigueDelta:1,trustDelta:0,moraleDelta:0,teamChemistryDelta:-1}]},
  {id:'set-piece',title:'Шанс на стандартные положения',description:'Тренер предлагает дополнительно отработать стандарты. Возможно, в следующем матче появится новая роль.',eligible:c=>c.position!=='Вратарь'&&c.week>2,choices:[
   {id:'volunteer',label:'Вызваться исполнителем',description:'Получить дополнительную практику и внимание штаба.',progressMultiplier:1.25,fatigueDelta:5,trustDelta:2,moraleDelta:1},
   {id:'routine',label:'Отработать базовые задачи',description:'Спокойно улучшить качество исполнения.',progressMultiplier:1.05,fatigueDelta:2,trustDelta:1,moraleDelta:0}]},
@@ -55,6 +56,12 @@ const situations:SituationTemplate[]=[
  {id:'teammate-conflict',title:'Спор с партнёром',description:'Партнёр резко реагирует на твою ошибку в упражнении. Нужно решить, как продолжить работу.',eligible:c=>c.week>3,choices:[
   {id:'deescalate',label:'Спокойно обсудить эпизод',description:'Сохранить рабочие отношения и вернуться к заданию.',progressMultiplier:1.1,fatigueDelta:1,trustDelta:2,moraleDelta:1},
   {id:'retort',label:'Ответить резко',description:'Выплеснуть раздражение и осложнить взаимодействие.',progressMultiplier:.85,fatigueDelta:2,trustDelta:-2,moraleDelta:-2}]},
+ {id:'team-tension-drill',title:'Партнёры не чувствуют твой темп',description:'В игровом упражнении передачи часто идут не туда, партнёры раздражаются. Командная химия заметно просела. Можно потратить время на восстановление взаимопонимания.',eligible:c=>(c.lifeState?.teamChemistry??50)<=42&&c.week>2,choices:[
+  {id:'team-rebuild-drill',label:'Остаться и отработать взаимодействие',description:'Спокойно разобрать передачи и движения партнёров. Это потребует сил, но поможет вернуть взаимопонимание.',progressMultiplier:.95,fatigueDelta:4,trustDelta:2,moraleDelta:1,teamChemistryDelta:7},
+  {id:'team-ignore-drill',label:'Сосредоточиться только на своей работе',description:'Ты выполнишь личную часть плана, но общая проблема никуда не исчезнет.',progressMultiplier:1.1,fatigueDelta:0,trustDelta:0,moraleDelta:0,teamChemistryDelta:-3}]},
+ {id:'team-combination-drill',title:'Комбинации получаются с первого касания',description:'Партнёры хорошо чувствуют твои движения, а тренер отмечает сыгранность группы. Можно развить этот успех.',eligible:c=>(c.lifeState?.teamChemistry??50)>=72&&c.week>2,choices:[
+  {id:'team-combination-repeat',label:'Отработать комбинации ещё раз',description:'Закрепить взаимопонимание и помочь партнёрам лучше читать твои действия.',progressMultiplier:1.1,fatigueDelta:3,trustDelta:2,moraleDelta:2,teamChemistryDelta:3},
+  {id:'team-combination-move-on',label:'Перейти к следующему упражнению',description:'Сохранить силы и не зацикливаться на одном элементе.',progressMultiplier:1.05,fatigueDelta:0,trustDelta:1,moraleDelta:0,teamChemistryDelta:0}]},
  {id:'scout-observation',title:'На тренировке присутствует селекционер',description:'За занятием наблюдает представитель клуба. Это не обещание перехода, но возможность показать себя.',eligible:c=>c.squad==='Резервная команда'||c.squad==='Основной состав',choices:[
   {id:'show-quality',label:'Показать максимум',description:'Взять инициативу и выполнить сложные эпизоды.',progressMultiplier:1.25,fatigueDelta:6,trustDelta:1,moraleDelta:2},
   {id:'stay-disciplined',label:'Строго следовать плану',description:'Показать надёжность и тактическую дисциплину.',progressMultiplier:1.1,fatigueDelta:2,trustDelta:2,moraleDelta:0}]}
@@ -74,7 +81,7 @@ export function createWeeklyTraining(career:Pick<Career,'position'|'week'|'fatig
  const intensity:TrainingPlan['intensity']=category==='Восстановление'?1:career.fatigue>=55?1:category==='Физика'?3:2
  const titles:Record<TrainingPlan['category'],string>={'Техника':'Работа с мячом','Тактика':'Позиция и чтение игры','Физика':'Скорость и выносливость','Игровая практика':'Упражнения в игровых условиях','Восстановление':'Восстановительная сессия'}
  const descriptions:Record<TrainingPlan['category'],string>={'Техника':'Штаб подготовил упражнения на контроль мяча, первый пас и качество действий под давлением.','Тактика':'Разбор игровых эпизодов, выбор позиции и взаимодействие с партнёрами.','Физика':'Интенсивная работа над выносливостью, силой и ускорением.','Игровая практика':'Двусторонняя игра и упражнения, приближённые к матчу.','Восстановление':'Сниженная нагрузка: мобильность, лёгкая работа и восстановление после накопленной усталости.'}
- const context:SituationContext={...career,coachTrust:career.coachTrust??50,form:career.form??50,ovr:career.ovr??50,appearances:career.appearances??0,traits:career.traits??['','',''],squad:career.squad??'Академия',lastMatch:career.lastMatch??null}
+ const context:SituationContext={...career,coachTrust:career.coachTrust??50,form:career.form??50,ovr:career.ovr??50,appearances:career.appearances??0,traits:career.traits??['','',''],squad:career.squad??'Академия',lastMatch:career.lastMatch??null,lifeState:career.lifeState}
  return {plan:{week:career.week,category,title:titles[category],description:descriptions[category],intensity,targetSkills:skillsForPlan(category,career.position)},situation:completed?null:situationFor(context,career.trainingSituationHistory??[]),completed,choiceId:null,outcome:null}
 }
 function updateStats(career:Career,skills:Record<string,number>):Career['stats']{
@@ -109,6 +116,10 @@ export function completeTrainingSession(career:Career,choiceId:string|null):Care
  const nextOvr=calculateOvr(skills,career.position)
  const ratingHistory=nextOvr!==career.ovr?[...(career.ratingHistory??[]),{week:career.week,from:career.ovr,to:nextOvr,change:nextOvr-career.ovr,reason:improved.length?'Рост навыков: '+improved.join(', '):'Изменение игровых характеристик'}]:career.ratingHistory??[]
  const trainingSituationHistory=situation?[...(career.trainingSituationHistory??[]),situation.id].slice(-12):career.trainingSituationHistory??[]
- const nextState:WeeklyTrainingState={...career.weeklyTraining,completed:true,choiceId,outcome:{description:choice?.description??'Занятие выполнено по плану тренерского штаба.',progressAdded,skillsImproved:improved,fatigueChange:nextFatigue-career.fatigue}}
- return {...career,skills,skillProgress,stats:updateStats(career,skills),ovr:nextOvr,ratingHistory,trainingSituationHistory,fatigue:nextFatigue,form:clamp(career.form+(career.weeklyTraining.plan.category==='Восстановление'?1:2),25,100),morale:clamp(career.morale+moraleDelta,20,100),coachTrust:clamp(career.coachTrust+trustDelta,15,95),trained:true,weeklyTraining:nextState}
+ const teamChemistryChange=choice?.teamChemistryDelta??0
+ const currentLifeState=career.lifeState??createDefaultLifeState()
+ const lifeState={...currentLifeState,teamChemistry:clamp(currentLifeState.teamChemistry+teamChemistryChange,0,100)}
+ const outcomeDescription=(choice?.description??'Занятие выполнено по плану тренерского штаба.')+(teamChemistryChange!==0?' Командная химия '+(teamChemistryChange>0?'+':'')+teamChemistryChange+'.':'')
+ const nextState:WeeklyTrainingState={...career.weeklyTraining,completed:true,choiceId,outcome:{description:outcomeDescription,progressAdded,skillsImproved:improved,fatigueChange:nextFatigue-career.fatigue,teamChemistryChange}}
+ return {...career,lifeState,skills,skillProgress,stats:updateStats(career,skills),ovr:nextOvr,ratingHistory,trainingSituationHistory,fatigue:nextFatigue,form:clamp(career.form+(career.weeklyTraining.plan.category==='Восстановление'?1:2),25,100),morale:clamp(career.morale+moraleDelta,20,100),coachTrust:clamp(career.coachTrust+trustDelta,15,95),trained:true,weeklyTraining:nextState}
 }
