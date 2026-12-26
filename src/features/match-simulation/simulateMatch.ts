@@ -19,6 +19,8 @@ export type MatchSimulationInput = {
   skills: Record<string, number>
   competitionRank?: number
   teamChemistry?: number
+  opponent?: string
+  homeIsPlayer?: boolean
 }
 
 const opponentsByTier = [
@@ -57,7 +59,7 @@ function shuffledIndexes(length: number): number[] {
 export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const squadTier = input.squad === 'Основной состав' ? 3 : input.squad === 'Резервная команда' ? 2 : input.squad === 'Молодёжная команда' ? 1 : 0
   const opponentPool = opponentsByTier[squadTier]
-  const opponent = opponentPool[(input.week - 1) % opponentPool.length]
+  const opponent = input.opponent ?? opponentPool[(input.week - 1) % opponentPool.length]
   const opponentStrength = Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
   const chemistry = getTeamChemistryImpact(input.teamChemistry ?? 50)
   const playerContribution = (input.ovr - 50) * 0.32 + (input.form - 60) * 0.07 + (input.morale - 60) * 0.035
@@ -67,7 +69,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const expectedAgainst = clamp(1.3 - strengthDifference * 0.035, 0.35, 2.35)
   const teamGoals = poisson(expectedFor)
   const opponentGoals = poisson(expectedAgainst)
-  const homeIsPlayer = input.week % 2 === 1
+  const homeIsPlayer = input.homeIsPlayer ?? input.week % 2 === 1
   const homeScore = homeIsPlayer ? teamGoals : opponentGoals
   const awayScore = homeIsPlayer ? opponentGoals : teamGoals
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
