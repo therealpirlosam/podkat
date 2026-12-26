@@ -130,7 +130,8 @@ function App(){
   if(!window.confirm('Пропустить эту неделю без матча? Тренировка и матч не состоятся.'))return
   const world=simulateLeagueRound(career.world??createFootballWorld(career.club),career.club)
   const result=advanceCareerWeek({...career,world},id,{skipped:true})
-  const synced={...result.career,world:syncCareerPlayer(result.career.world??world,result.career.club,{firstName:result.career.firstName,lastName:result.career.lastName,age:result.career.age,position:result.career.position,overall:result.career.ovr,potential:result.career.potential,form:result.career.form,fatigue:result.career.fatigue,injuryWeeks:result.career.injuryWeeks,suspensionMatches:result.career.suspensionMatches,yellowCards:result.career.yellowCards,appearances:result.career.appearances,goals:result.career.goals,assists:result.career.assists,squadLevel:result.career.squad})}
+  const restedCareer={...result.career,injuryWeeks:Math.max(0,career.injuryWeeks-1)}
+  const synced={...restedCareer,world:syncCareerPlayer(restedCareer.world??world,restedCareer.club,{firstName:restedCareer.firstName,lastName:restedCareer.lastName,age:restedCareer.age,position:restedCareer.position,overall:restedCareer.ovr,potential:restedCareer.potential,form:restedCareer.form,fatigue:restedCareer.fatigue,injuryWeeks:restedCareer.injuryWeeks,suspensionMatches:restedCareer.suspensionMatches,yellowCards:restedCareer.yellowCards,appearances:restedCareer.appearances,goals:restedCareer.goals,assists:restedCareer.assists,squadLevel:restedCareer.squad})}
   setCareer(synced)
   setNotice('Неделя пропущена. Началась неделя '+result.career.week+'.')
  }
