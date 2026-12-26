@@ -13,6 +13,49 @@ describe('off-field life events',()=>{
  it('applies a selected response once and records its consequences',()=>{const generated=maybeCreateLifeEvent(career());const event=generated.lifeState!.pendingEvent!;const choice=event.choices[0];const resolved=resolveLifeEvent(generated,choice.id,()=>901);expect(resolved.lifeState?.pendingEvent).toBeNull();expect(resolved.lifeState?.history).toHaveLength(1);expect(resolved.events[0].title).toContain(event.title);expect(resolveLifeEvent(resolved,choice.id,()=>902)).toEqual(resolved)})
  it('expires unanswered events without changing relationships or blocking the next week',()=>{const generated=maybeCreateLifeEvent(career());const before=generated.lifeState!;const expired=expirePendingLifeEvent(generated);expect(expired.lifeState?.pendingEvent).toBeNull();expect(expired.lifeState?.familyBond).toBe(before.familyBond);expect(expired.lifeState?.history[0].choiceLabel).toBe('Решение не принято')})
  it('filters press-free first-version events to family friends and team only',()=>{const generated=maybeCreateLifeEvent(career());expect(['family','friends','team']).toContain(generated.lifeState?.pendingEvent?.category)})
+
+ it('unlocks a family conversation only after repeated neglect lowers the bond',()=>{
+  const state={...createDefaultLifeState(),familyBond:50,lastEventWeek:7,history:[
+   {id:'family-rest:8',week:8,title:'Домой',choiceId:'family-rest',choiceLabel:'Отказаться',outcome:'Режим'},
+   {id:'family-short-call:7',week:7,title:'Звонок',choiceId:'family-short-call',choiceLabel:'Позже',outcome:'Отложил разговор'}
+  ]}
+  const ids=['family-dinner-invite','friends-meetup','teammate-advice','captain-invite','family-support','team-after-loss','family-birthday','family-call','friends-watch-match','friends-old-neighborhood','team-dinner','team-debut-congrats','team-young-player','team-disagreement','friends-distance-talk','team-distance-talk']
+  const cooldowns=Object.fromEntries(ids.map(id=>[id,1000]))
+  const player=career({week:10,lifeState:{...state,eventCooldowns:cooldowns}})
+  const generated=maybeCreateLifeEvent(player)
+  expect(generated.lifeState?.pendingEvent?.id).toBe('family-distance-talk')
+  const resolved=resolveLifeEvent(generated,'family-distance-apologize',()=>777)
+  expect(resolved.lifeState?.familyBond).toBe(64)
+  expect(resolved.lifeState?.history[0].choiceId).toBe('family-distance-apologize')
+ })
+ it('unlocks a friends conversation after repeated refusals and low friendship',()=>{
+  const state={...createDefaultLifeState(),friendship:54,lastEventWeek:7,history:[
+   {id:'friends-focus:8',week:8,title:'Встреча',choiceId:'friends-focus',choiceLabel:'Отказ',outcome:'Дистанция'},
+   {id:'friends-leave:7',week:7,title:'Район',choiceId:'friends-leave',choiceLabel:'Уйти',outcome:'Короткая встреча'}
+  ]}
+  const ids=['family-dinner-invite','friends-meetup','teammate-advice','captain-invite','family-support','team-after-loss','family-birthday','family-call','friends-watch-match','friends-old-neighborhood','team-dinner','team-debut-congrats','team-young-player','team-disagreement','family-distance-talk','team-distance-talk']
+  const player=career({week:10,lifeState:{...state,eventCooldowns:Object.fromEntries(ids.map(id=>[id,1000]))}})
+  expect(maybeCreateLifeEvent(player).lifeState?.pendingEvent?.id).toBe('friends-distance-talk')
+ })
+ it('unlocks a team conversation after repeated isolation',()=>{
+  const state={...createDefaultLifeState(),teamChemistry:40,lastEventWeek:7,history:[
+   {id:'team-decline:8',week:8,title:'Совет',choiceId:'team-decline',choiceLabel:'Отказ',outcome:'Дистанция'},
+   {id:'team-avoid:7',week:7,title:'Спор',choiceId:'team-avoid',choiceLabel:'Не вмешиваться',outcome:'Напряжение'}
+  ]}
+  const ids=['family-dinner-invite','friends-meetup','teammate-advice','captain-invite','family-support','team-after-loss','family-birthday','family-call','friends-watch-match','friends-old-neighborhood','team-dinner','team-debut-congrats','team-young-player','team-disagreement','family-distance-talk','friends-distance-talk']
+  const player=career({week:10,lifeState:{...state,eventCooldowns:Object.fromEntries(ids.map(id=>[id,1000]))}})
+  expect(maybeCreateLifeEvent(player).lifeState?.pendingEvent?.id).toBe('team-distance-talk')
+ })
+ it('does not unlock a consequence conversation from old history without choice ids',()=>{
+  const state={...createDefaultLifeState(),familyBond:50,lastEventWeek:7,history:[
+   {id:'family-rest:8',week:8,title:'Домой',choiceLabel:'Отказаться',outcome:'Режим'},
+   {id:'family-short-call:7',week:7,title:'Звонок',choiceLabel:'Позже',outcome:'Отложил разговор'}
+  ]}
+  const player=career({week:10,lifeState:state})
+  const generated=maybeCreateLifeEvent(player)
+  expect(generated.lifeState?.pendingEvent?.id).not.toBe('family-distance-talk')
+ })
+
  it('stays varied and bounded across three simulated seasons',()=>{
   let player=career({appearances:20,squad:'Молодёжная команда',age:17})
   const seen:string[]=[]
