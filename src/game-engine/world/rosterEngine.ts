@@ -1,0 +1,78 @@
+import type { ClubPlayer, FootballWorld, LeagueClub, SquadPosition } from '../../domain/world/model'
+
+const FIRST_NAMES=['Александр','Максим','Артём','Иван','Даниил','Михаил','Егор','Кирилл','Матвей','Роман','Никита','Дмитрий','Тимур','Лев','Илья','Сергей','Андрей','Руслан','Марк','Георгий','Али','Эмиль','Ярослав','Павел','Антон','Владислав','Денис','Фёдор','Константин','Богдан','Амир','Давид']
+const LAST_NAMES=['Соколов','Кузнецов','Попов','Лебедев','Козлов','Новиков','Морозов','Петров','Волков','Соловьёв','Васильев','Зайцев','Павлов','Семёнов','Голубев','Виноградов','Беляев','Тарасов','Комаров','Орлов','Медведев','Фёдоров','Михайлов','Андреев','Николаев','Гусев','Баранов','Осипов','Жуков','Киселёв','Макаров','Ершов','Захаров','Сергеев','Борисов','Яковлев']
+const POSITIONS:SquadPosition[]=['Вратарь','Вратарь','Защитник','Защитник','Защитник','Защитник','Защитник','Защитник','Защитник','Полузащитник','Полузащитник','Полузащитник','Полузащитник','Полузащитник','Полузащитник','Полузащитник','Полузащитник','Нападающий','Нападающий','Нападающий','Нападающий','Нападающий','Нападающий']
+function hash(value:string):number{let result=2166136261;for(let i=0;i<value.length;i++){result^=value.charCodeAt(i);result=Math.imul(result,16777619)}return result>>>0}
+function randomFor(seed:number):()=>number{let state=seed>>>0;return ()=>{state=(state+0x6D2B79F5)|0;let value=state;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return ((value^(value>>>14))>>>0)/4294967296}}
+const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
+
+export function createClubRoster(club:LeagueClub):ClubPlayer[]{
+ const random=randomFor(hash(club.id+'-rpl-roster-2026'))
+ return POSITIONS.map((position,index)=>{
+  const age=18+Math.floor(random()*17)
+  const overall=clamp(Math.round(club.strength+(random()-.5)*20+(position==='Вратарь'?-1:0)),52,88)
+  const potential=clamp(Math.max(overall,overall+(age<=21?8:age<=24?4:age<=28?1:-2)+Math.floor(random()*13)),overall,94)
+  return {id:club.id+'-p'+String(index+1).padStart(2,'0'),clubId:club.id,firstName:FIRST_NAMES[Math.floor(random()*FIRST_NAMES.length)],lastName:LAST_NAMES[Math.floor(random()*LAST_NAMES.length)],age,position,overall,potential,form:55+Math.floor(random()*31),fitness:78+Math.floor(random()*23),appearances:0,goals:0,assists:0,developmentProgress:0,injuryWeeks:0,squadLevel:'Основной состав',isCareerPlayer:false}
+ })
+}
+export function createClubRosters(clubs:LeagueClub[]):Record<string,ClubPlayer[]>{
+ return Object.fromEntries(clubs.map(club=>[club.id,createClubRoster(club)]))
+}
+export function attachCareerPlayer(world:FootballWorld,clubName:string,player:{firstName:string;lastName:string;age:number;position:string;overall:number;potential:number;form:number;fatigue:number;appearances:number;goals:number;assists:number;squadLevel:string}):FootballWorld{
+ const club=world.clubs.find(item=>item.name.toLocaleLowerCase('ru-RU')===clubName.trim().toLocaleLowerCase('ru-RU'))??world.clubs.find(item=>item.id===({ 'Динамо':'dynamo-moscow','ЦСКА':'cska','Динамо (Махачкала)':'dynamo-makhachkala' } as Record<string,string>)[clubName])
+ if(!club)throw new Error('Не удалось прикрепить игрока к клубу '+clubName)
+ const roster=world.rosters?.[club.id]??createClubRoster(club)
+ const existing=roster.filter(item=>!item.isCareerPlayer)
+ const careerPlayer:ClubPlayer={id:'career-player-'+club.id,clubId:club.id,firstName:player.firstName,lastName:player.lastName,age:player.age,position:player.position==='Вратарь'?'Вратарь':['Центральный защитник','Левый защитник','Правый защитник'].includes(player.position)?'Защитник':['Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник'].includes(player.position)?'Полузащитник':'Нападающий',overall:player.overall,potential:player.potential,form:player.form,fitness:clamp(100-player.fatigue,0,100),appearances:player.appearances,goals:player.goals,assists:player.assists,developmentProgress:0,injuryWeeks:0,squadLevel:player.squadLevel as ClubPlayer['squadLevel'],isCareerPlayer:true}
+ return {...world,rosters:{...world.rosters,[club.id]:[...existing,careerPlayer]}}
+}
+export function getSquadStrength(roster:ClubPlayer[]):number{
+ const available=roster.filter(player=>player.squadLevel==='Основной состав'&&player.injuryWeeks===0)
+ const pick=(position:SquadPosition,count:number)=>available.filter(player=>player.position===position).sort((a,b)=>b.overall-a.overall).slice(0,count)
+ const lineup=[...pick('Вратарь',1),...pick('Защитник',4),...pick('Полузащитник',3),...pick('Нападающий',3)]
+ if(lineup.length<11)return roster.filter(player=>!player.isCareerPlayer).sort((a,b)=>b.overall-a.overall).slice(0,11).reduce((sum,p)=>sum+p.overall,0)/Math.max(1,Math.min(11,roster.length))
+ const average=lineup.reduce((sum,player)=>sum+player.overall,0)/11
+ const form=lineup.reduce((sum,player)=>sum+player.form,0)/11
+ const fitness=lineup.reduce((sum,player)=>sum+player.fitness,0)/11
+ return clamp(average+(form-60)*.035+(fitness-80)*.025,45,95)
+}
+export function developClubRosters(world:FootballWorld,playedFixtures:FootballWorld['fixtures']):Record<string,ClubPlayer[]>{
+ const played=playedFixtures.filter(fixture=>fixture.played)
+ const matchByClub=new Map<string,typeof played[number]>()
+ for(const fixture of played){matchByClub.set(fixture.homeClubId,fixture);matchByClub.set(fixture.awayClubId,fixture)}
+ const next:Record<string,ClubPlayer[]>={}
+ for(const club of world.clubs){
+  const roster=world.rosters[club.id]??createClubRoster(club)
+  const fixture=matchByClub.get(club.id)
+  const isHome=fixture?.homeClubId===club.id
+  const won=fixture?((isHome?fixture.homeScore!:fixture.awayScore!)>(isHome?fixture.awayScore!:fixture.homeScore!)):false
+  const drew=fixture?fixture.homeScore===fixture.awayScore:false
+  const starters=fixture?new Set(roster.filter(p=>p.squadLevel==='Основной состав'&&p.injuryWeeks===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
+   const limit:Record<SquadPosition,number>={'Вратарь':1,'Защитник':4,'Полузащитник':3,'Нападающий':3}
+   if(picked.filter(x=>x.position===p.position).length<limit[p.position])picked.push(p)
+   return picked
+  },[]).map(p=>p.id)):new Set<string>()
+  next[club.id]=roster.map(player=>{
+   const random=randomFor(hash(player.id+'-'+world.season+'-'+world.currentRound))
+   let overall=player.overall
+   let progress=player.developmentProgress
+   const ageFactor=player.age<=21?3:player.age<=24?2:player.age<=28?1:player.age>=32?-2:0
+   progress+=ageFactor
+   if(progress>=100&&overall<player.potential){overall++;progress-=100}
+   if(progress<=-100&&player.age>=32&&overall>Math.max(45,player.potential-12)){overall--;progress+=100}
+   const starter=starters.has(player.id)
+   const resultForm=fixture?(won?2:drew?0:-2):0
+   const form=clamp(Math.round(player.form+(starter?resultForm:0)+(random()-.5)*2),25,100)
+   const fitness=clamp(player.fitness+(starter?-13:fixture?5:3),35,100)
+   return {...player,overall,developmentProgress:progress,form,fitness,appearances:player.appearances+(starter?1:0),injuryWeeks:Math.max(0,player.injuryWeeks-(fixture?1:0))}
+  })
+ }
+ return next
+}
+export function ageRostersForNewSeason(rosters:Record<string,ClubPlayer[]>):Record<string,ClubPlayer[]>{
+ return Object.fromEntries(Object.entries(rosters).map(([clubId,players])=>[clubId,players.map(player=>({...player,age:player.age+1,fitness:Math.min(100,player.fitness+20),injuryWeeks:Math.max(0,player.injuryWeeks-4)}))]))
+}
+export function syncCareerPlayer(world:FootballWorld,clubName:string,player:Parameters<typeof attachCareerPlayer>[2]):FootballWorld{
+ return attachCareerPlayer(world,clubName,player)
+}
