@@ -45,8 +45,8 @@ export function planAutomaticSubstitutions(
 
 export function getBenchDepthImpact(roster:ClubPlayer[],selection:ClubTeamSelection):number{
  const byId=new Map(roster.map(player=>[player.id,player]))
- const starters=selection.startingXI.map(id=>byId.get(id)).filter((player):player is ClubPlayer=>player!==undefined&&player.position!=='Вратарь')
- const bench=selection.bench.map(id=>byId.get(id)).filter((player):player is ClubPlayer=>player!==undefined&&player.position!=='Вратарь')
+ const starters=selection.startingXI.map(id=>byId.get(id)).filter((player):player is ClubPlayer=>Boolean(player)).filter(player=>player.position!=='Вратарь')
+ const bench=selection.bench.map(id=>byId.get(id)).filter((player):player is ClubPlayer=>Boolean(player)).filter(player=>player.position!=='Вратарь')
  if(!starters.length||!bench.length)return 0
  const average=(players:ClubPlayer[])=>players.reduce((sum,player)=>sum+player.overall*.65+player.fitness*.35,0)/players.length
  return Math.max(-1.5,Math.min(1.5,(average(bench)-average(starters))*.025))
