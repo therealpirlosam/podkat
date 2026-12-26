@@ -1,4 +1,5 @@
-import type {ClubPlayer,FormationId,ClubTeamSelection,FormationDefinition} from '../../domain/world/model'
+import type {ClubPlayer} from '../../domain/world/model'
+import type {FormationId,ClubTeamSelection,FormationDefinition} from '../../domain/world/tactics'
 import {FORMATIONS,DEFAULT_FORMATION} from '../../domain/world/tactics'
 const available=(roster:ClubPlayer[])=>roster.filter(player=>player.squadLevel==='Основной состав'&&(player.injuryWeeks??0)===0&&(player.suspensionMatches??0)===0)
 const byQuality=(a:ClubPlayer,b:ClubPlayer)=>b.overall-a.overall||b.form-a.form||b.fitness-a.fitness||a.id.localeCompare(b.id)
