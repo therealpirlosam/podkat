@@ -121,7 +121,7 @@ function App(){
   if(!career)return
   if(!canAdvanceWeek(career)){setNotice('Сначала сыграй матч. Если хочешь пропустить неделю, используй отдельное действие в календаре.');return}
   const result=advanceCareerWeek(career,id)
-  const synced={...result.career,world:syncCareerPlayer(result.career.world??createFootballWorld(result.career.club),result.career.club,{firstName:result.career.firstName,lastName:result.career.lastName,age:result.career.age,position:result.career.position,overall:result.career.ovr,potential:result.career.potential,form:result.career.form,fatigue:result.career.fatigue,injuryWeeks:result.(career.injuryWeeks??0),suspensionMatches:result.(career.suspensionMatches??0),yellowCards:result.(career.yellowCards??0),appearances:result.career.appearances,goals:result.career.goals,assists:result.career.assists,squadLevel:result.career.squad})}
+  const synced={...result.career,world:syncCareerPlayer(result.career.world??createFootballWorld(result.career.club),result.career.club,{firstName:result.career.firstName,lastName:result.career.lastName,age:result.career.age,position:result.career.position,overall:result.career.ovr,potential:result.career.potential,form:result.career.form,fatigue:result.career.fatigue,injuryWeeks:result.career.injuryWeeks??0,suspensionMatches:result.career.suspensionMatches??0,yellowCards:result.career.yellowCards??0,appearances:result.career.appearances,goals:result.career.goals,assists:result.career.assists,squadLevel:result.career.squad})}
   setCareer(synced)
   setNotice(result.promotion?'Повышение! Теперь ты в команде: '+result.promotion.to+'.':'Новая неделя началась.')
  }
