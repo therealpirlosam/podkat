@@ -1,5 +1,6 @@
 import type { Career, LifeState, PressEvent, PressEventChoice } from '../../domain/career/model'
 import { createDefaultLifeState } from '../../domain/career/lifeState'
+import { createPressNews } from './newsFeed'
 
 const clamp=(value:number,min=0,max=100)=>Math.max(min,Math.min(max,value))
 const choice=(id:string,label:string,description:string,effects:PressEventChoice['effects']):PressEventChoice=>({id,label,description,effects})
@@ -69,5 +70,6 @@ export function resolvePressEvent(career:Career,choiceId:string):Career{
   pressHistory:[{id:event.id,week:event.week,headline:event.headline,journalist:event.journalist,choiceLabel:selected.label,outcome:selected.description},...state.pressHistory].slice(0,50)
  }
  const next:Career={...career,lifeState:nextState,coachTrust:clamp(career.coachTrust+(effects.coachTrust??0),15,95),morale:clamp(career.morale+(effects.morale??0),20)}
- return {...next,events:[{id:career.week*100000+career.events.length+90000,week:career.week,title:'Комментарий для прессы',description:event.headline+'. '+selected.description,kind:'career'},...career.events]}
+ const withNews=createPressNews(next,event.headline,event.journalist,selected.label,selected.description,event.id)
+ return {...withNews,events:[{id:career.week*100000+career.events.length+90000,week:career.week,title:'Комментарий для прессы',description:event.headline+'. '+selected.description,kind:'career'},...career.events]}
 }
