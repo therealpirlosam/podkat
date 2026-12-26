@@ -108,7 +108,7 @@ function candidatesFor(career:Career,state:LifeState):EventTemplate[]{
   if(template.id==='team-young-player'&&(career.appearances<2||career.squad==='Академия'))return false
   if(template.id==='team-disagreement'&&career.week<6)return false
   if(template.id==='fans-first-photo'&&!(career.appearances>=1&&state.popularity>=3))return false
-  if(template.id==='fans-support-after-poor-match'&&!(state.popularity>=8&&career.lastMatch?.minutesPlayed>0&&(career.lastMatch?.rating??10)<5.8))return false
+  if(template.id==='fans-support-after-poor-match'&&!(state.popularity>=8&&(career.lastMatch?.minutesPlayed??0)>0&&(career.lastMatch?.rating??10)<5.8))return false
   if(template.id==='fans-young-supporter'&&!(state.popularity>=18&&career.appearances>=8))return false
 
   if(template.id==='family-distance-talk'&&!(state.familyBond<=55&&hasRepeatedChoices(state,['family-rest','family-short-call','family-alone'],2)))return false
