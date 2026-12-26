@@ -6,12 +6,13 @@ import { createDefaultLifeState } from '../../domain/career/lifeState'
 import { createFootballWorld } from '../../game-engine/world/rplLeague'
 import { attachCareerPlayer } from '../../game-engine/world/rosterEngine'
 
-export const CAREER_STORAGE_KEY = 'podkat-career-v5'
-export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v4'
-export const SECOND_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v3'
-export const THIRD_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
+export const CAREER_STORAGE_KEY = 'podkat-career-v6'
+export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v5'
+export const SECOND_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v4'
+export const THIRD_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v3'
+export const FOURTH_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
 export const LEGACY_CAREER_STORAGE_KEY = 'podkat-career-v1'
-export const CAREER_SCHEMA_VERSION = 5
+export const CAREER_SCHEMA_VERSION = 6
 
 type LegacyCareer = Partial<Career> & { position?:string; stats?:CareerStats; skills?:Record<string,number> }
 type MigrationDependencies = {
@@ -34,6 +35,9 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const ovr=old.ovr??Math.max(50,Math.min(60,deps.calculateOvr(skills,position)))
  const normalized={...old,nationality:old.nationality||'Россия',position,avatar:old.avatar||defaultAvatar,skills,stats,coachTrust:old.coachTrust??(old.squad==='Молодёжная команда'?62:58),lastMatch:old.lastMatch?{...old.lastMatch,timeline:old.lastMatch.timeline||[]}:null,competitors:old.competitors||deps.createPositionCompetition(position,ovr),ovr} as Career
  const fatigue=typeof old.fatigue==='number'?Math.max(0,Math.min(100,old.fatigue)):0
+ const injuryWeeks=typeof old.injuryWeeks==='number'?Math.max(0,Math.min(12,old.injuryWeeks)):0
+ const suspensionMatches=typeof old.suspensionMatches==='number'?Math.max(0,Math.min(5,old.suspensionMatches)):0
+ const yellowCards=typeof old.yellowCards==='number'?Math.max(0,Math.min(3,old.yellowCards)):0
  const ratingHistory=Array.isArray(old.ratingHistory)?old.ratingHistory:[{week:old.week||1,from:null,to:ovr,change:0,reason:'История начата с текущего рейтинга'}]
  const trainingSituationHistory=Array.isArray(old.trainingSituationHistory)?old.trainingSituationHistory:[]
  const lifeState=old.lifeState&&typeof old.lifeState==='object'?{...createDefaultLifeState(),...old.lifeState}:createDefaultLifeState()
@@ -45,8 +49,8 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const baseWorld=old.world&&typeof old.world==='object'?old.world:createFootballWorld(old.club)
  const generatedWorld=createFootballWorld(old.club,baseWorld.season??1,{champion:baseWorld.previousSeasonChampion,table:baseWorld.previousSeasonTable})
  const worldWithRosters={...generatedWorld,...baseWorld,rosters:Object.fromEntries(generatedWorld.clubs.map(club=>[club.id,baseWorld.rosters?.[club.id]?.length?baseWorld.rosters[club.id]:generatedWorld.rosters[club.id]]))}
- const world=attachCareerPlayer(worldWithRosters,old.club,{firstName:normalized.firstName,lastName:normalized.lastName,age:normalized.age,position:normalized.position,overall:normalized.ovr,potential:normalized.potential??72,form:normalized.form??65,fatigue,appearances:normalized.appearances??0,goals:normalized.goals??0,assists:normalized.assists??0,squadLevel:normalized.squad})
- return {...normalized,fatigue,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world}
+ const world=attachCareerPlayer(worldWithRosters,old.club,{firstName:normalized.firstName,lastName:normalized.lastName,age:normalized.age,position:normalized.position,overall:normalized.ovr,potential:normalized.potential??72,form:normalized.form??65,fatigue,injuryWeeks,suspensionMatches,yellowCards,appearances:normalized.appearances??0,goals:normalized.goals??0,assists:normalized.assists??0,squadLevel:normalized.squad})
+ return {...normalized,fatigue,injuryWeeks,suspensionMatches,yellowCards,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world}
 }
 function decodeVersionedSave(value:unknown,version:number):Career|null{
  if(!isRecord(value)||value.schemaVersion!==version||!isRecord(value.career))return null
@@ -59,7 +63,7 @@ export function loadCareer(storage:Storage,deps:MigrationDependencies):Career|nu
  let currentRaw:string|null
  try{currentRaw=storage.getItem(CAREER_STORAGE_KEY)}catch{return null}
  if(currentRaw){try{const current=decodeVersionedSave(JSON.parse(currentRaw) as unknown,CAREER_SCHEMA_VERSION);if(current)return normalizeCareer(current,deps)}catch{/* Try retained backups below. */}}
- for(const [key,version] of [[PREVIOUS_CAREER_STORAGE_KEY,4],[SECOND_PREVIOUS_CAREER_STORAGE_KEY,3],[THIRD_PREVIOUS_CAREER_STORAGE_KEY,2],[LEGACY_CAREER_STORAGE_KEY,1]] as const){
+ for(const [key,version] of [[PREVIOUS_CAREER_STORAGE_KEY,5],[SECOND_PREVIOUS_CAREER_STORAGE_KEY,4],[THIRD_PREVIOUS_CAREER_STORAGE_KEY,3],[FOURTH_PREVIOUS_CAREER_STORAGE_KEY,2],[LEGACY_CAREER_STORAGE_KEY,1]] as const){
   try{
    const raw=storage.getItem(key)
    if(!raw)continue
@@ -80,5 +84,6 @@ export function clearCareer(storage:Storage):void{
  storage.removeItem(PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(SECOND_PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(THIRD_PREVIOUS_CAREER_STORAGE_KEY)
+ storage.removeItem(FOURTH_PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(LEGACY_CAREER_STORAGE_KEY)
 }
