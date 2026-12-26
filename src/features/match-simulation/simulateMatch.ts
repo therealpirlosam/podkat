@@ -1,4 +1,5 @@
 import type { Position } from '../../domain/player/model'
+import { getTeamChemistryImpact } from '../../game-engine/team/teamChemistry'
 import type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
 export type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
 
@@ -17,6 +18,7 @@ export type MatchSimulationInput = {
   squad: string
   skills: Record<string, number>
   competitionRank?: number
+  teamChemistry?: number
 }
 
 const opponentsByTier = [
@@ -57,10 +59,11 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const opponentPool = opponentsByTier[squadTier]
   const opponent = opponentPool[(input.week - 1) % opponentPool.length]
   const opponentStrength = Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
+  const chemistry = getTeamChemistryImpact(input.teamChemistry ?? 50)
   const playerContribution = (input.ovr - 50) * 0.32 + (input.form - 60) * 0.07 + (input.morale - 60) * 0.035
-  const teamStrength = clamp(56 + playerContribution + squadTier * 1.5, 48, 78)
+  const teamStrength = clamp(56 + playerContribution + squadTier * 1.5 + chemistry.teamStrengthDelta, 48, 78)
   const strengthDifference = teamStrength - opponentStrength
-  const expectedFor = clamp(1.25 + strengthDifference * 0.045, 0.35, 2.45)
+  const expectedFor = clamp(1.25 + strengthDifference * 0.045 + chemistry.expectedGoalsDelta, 0.35, 2.45)
   const expectedAgainst = clamp(1.3 - strengthDifference * 0.035, 0.35, 2.35)
   const teamGoals = poisson(expectedFor)
   const opponentGoals = poisson(expectedAgainst)
@@ -70,7 +73,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
 
   const isGoalkeeper = input.position === 'Вратарь'
-  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025) - input.fatigue * 0.003, 0.12, 0.94)
+  const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025) - input.fatigue * 0.003 + chemistry.selectionDelta, 0.12, 0.94)
   const competitionAdjustment = ((input.competitionRank ?? 2) - 2) * -0.035
   const played = Math.random() < clamp(starterChance + competitionAdjustment, 0.15, 0.96)
   const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012 - input.fatigue * 0.002, 0.08, 0.92)
@@ -83,7 +86,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   let goalShare = isGoalkeeper ? 0.002 : input.position === 'Центральный нападающий' ? 0.28 : input.position.includes('вингер') ? 0.2 : input.position.includes('полузащитник') ? 0.105 : 0.035
   if (hasTrait('Индивидуалист')) goalShare += 0.045
   if (hasTrait('Хладнокровный завершитель')) goalShare += 0.06
-  const assistShare = isGoalkeeper ? 0.025 : input.position.includes('полузащитник') || input.position.includes('вингер') ? 0.18 : 0.095
+  const assistShare = (isGoalkeeper ? 0.025 : input.position.includes('полузащитник') || input.position.includes('вингер') ? 0.18 : 0.095) + chemistry.assistChanceDelta
   const playerGoals = played ? countPersonalGoals(teamGoals, clamp(goalShare * timeFactor, 0, 0.55)) : 0
   const remainingTeamGoals = Math.max(0, teamGoals - playerGoals)
   const playerAssists = played ? countPersonalGoals(remainingTeamGoals, clamp(assistShare * timeFactor + (hasTrait('Командный игрок') ? 0.06 : 0), 0, 0.4)) : 0
@@ -99,9 +102,10 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const skillBoost = (keySkill - 50) * 0.012
   const fatigueRatingPenalty = input.fatigue * 0.006
   const rating = played
-    ? Math.round(clamp(6.15 + resultBoost + playerGoals * 0.9 + playerAssists * 0.58 + skillBoost + (input.form - 60) * 0.012 - fatigueRatingPenalty + randomBetween(-0.55, 0.55), 4.5, 9.8) * 10) / 10
+    ? Math.round(clamp(6.15 + resultBoost + playerGoals * 0.9 + playerAssists * 0.58 + skillBoost + (input.form - 60) * 0.012 - fatigueRatingPenalty + chemistry.ratingDelta + randomBetween(-0.55, 0.55), 4.5, 9.8) * 10) / 10
     : null
 
+  const chemistryMoment=chemistry.narrative==='positive'?{minute:Math.round(randomBetween(15,78)),type:'chance' as const,team:'player' as const,title:'Сыгранная комбинация',detail:'Партнёры хорошо поняли движение друг друга и создали опасный момент благодаря взаимопониманию.'}:chemistry.narrative==='negative'?{minute:Math.round(randomBetween(15,78)),type:'chance' as const,team:'player' as const,title:'Сбой взаимодействия',detail:'Игроки не поняли друг друга при розыгрыше. Командной сыгранности не хватило для развития атаки.'}:null
   const drafts: Omit<MatchTimelineEvent, 'id' | 'score'>[] = [
     { minute: 0, type: 'whistle', team: 'neutral', title: 'Стартовый свисток', detail: 'Команды начали матч.' },
     { minute: 45, type: 'whistle', team: 'neutral', title: 'Перерыв', detail: 'Первый тайм завершён.' },
@@ -122,6 +126,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
       detail: assist ? 'Голевая передача: ' + assist + '.' : 'Атака завершилась точным ударом.'
     })
   }
+  if(chemistryMoment)drafts.push(chemistryMoment)
   for (let index = 0; index < opponentGoals; index++) {
     drafts.push({
       minute: Math.round(randomBetween(4, 88)),
