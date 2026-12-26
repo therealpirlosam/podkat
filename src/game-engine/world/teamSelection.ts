@@ -58,3 +58,13 @@ export function assignPlayerToSelection(roster:ClubPlayer[],selection:ClubTeamSe
  if(!displacedId)return next
  return normalizeTeamSelection(roster,{...next,bench:bench.map(id=>id===displacedId?playerId:id)})
 }
+
+export function moveBenchPriority(selection:ClubTeamSelection,playerId:string,direction:'up'|'down'):ClubTeamSelection{
+ const bench=[...selection.bench]
+ const index=bench.indexOf(playerId)
+ if(index<0)return selection
+ const nextIndex=index+(direction==='up'?-1:1)
+ if(nextIndex<0||nextIndex>=bench.length)return selection
+ ;[bench[index],bench[nextIndex]]=[bench[nextIndex],bench[index]]
+ return {...selection,bench}
+}
