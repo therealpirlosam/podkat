@@ -1,5 +1,6 @@
 import type { SimulatedMatch } from '../../domain/match/model'
 import type { FootballWorld, LeagueClub, LeagueFixture, LeagueStanding } from '../../domain/world/model'
+import { ageRostersForNewSeason, createClubRosters, developClubRosters, getSquadStrength } from './rosterEngine'
 
 const CLUBS:LeagueClub[]=[
  {id:'zenit',name:'Зенит',city:'Санкт-Петербург',strength:82},
@@ -56,7 +57,7 @@ function buildFixtures(season:number,clubs:LeagueClub[]):LeagueFixture[]{
 
 export function createFootballWorld(_playerClubName:string,season=1,archive:{champion?:string|null;table?:LeagueStanding[]|null}={}):FootballWorld{
  const clubs=CLUBS.map(club=>({...club}))
- return {leagueId:'rpl',season,seasonLabel:season===1?'2026/27':(2026+season-1)+'/'+String(2027+season-1).slice(-2),currentRound:1,clubs,fixtures:buildFixtures(season,clubs),table:emptyTable(clubs),previousSeasonChampion:archive.champion??null,previousSeasonTable:archive.table??null}
+ return {leagueId:'rpl',season,seasonLabel:season===1?'2026/27':(2026+season-1)+'/'+String(2027+season-1).slice(-2),currentRound:1,clubs,fixtures:buildFixtures(season,clubs),table:emptyTable(clubs),rosters:createClubRosters(clubs),previousSeasonChampion:archive.champion??null,previousSeasonTable:archive.table??null}
 }
 
 export function getPlayerLeagueFixture(world:FootballWorld,playerClubName:string):LeagueFixture|null{
@@ -79,11 +80,13 @@ function poisson(lambda:number,random:()=>number):number{
  do{count++;product*=random()}while(product>threshold&&count<9)
  return count-1
 }
-function simulateFixture(fixture:LeagueFixture,clubs:LeagueClub[]):{homeScore:number;awayScore:number}{
+function simulateFixture(fixture:LeagueFixture,clubs:LeagueClub[],rosters:FootballWorld['rosters']):{homeScore:number;awayScore:number}{
  const home=clubs.find(club=>club.id===fixture.homeClubId)!
  const away=clubs.find(club=>club.id===fixture.awayClubId)!
  const random=randomFor(hash(fixture.id))
- const difference=home.strength-away.strength+3
+ const homeStrength=getSquadStrength(rosters[home.id]??[])
+ const awayStrength=getSquadStrength(rosters[away.id]??[])
+ const difference=homeStrength-awayStrength+3
  const homeExpected=Math.max(.35,Math.min(2.8,1.35+difference*.035))
  const awayExpected=Math.max(.3,Math.min(2.4,1.15-difference*.03))
  return {homeScore:poisson(homeExpected,random),awayScore:poisson(awayExpected,random)}
@@ -119,15 +122,17 @@ export function simulateLeagueRound(world:FootballWorld,playerClubName:string,pl
    const awayScore=playerIsHome?playerMatch.awayScore:playerMatch.homeScore
    return {...fixture,played:true,homeScore,awayScore}
   }
-  const score=simulateFixture(fixture,active.clubs)
+  const score=simulateFixture(fixture,active.clubs,active.rosters)
   return {...fixture,played:true,homeScore:score.homeScore,awayScore:score.awayScore}
  })
  const table=standingsFrom(fixtures,active.clubs)
- return {...active,fixtures,table,currentRound:round+1}
+ const rosters=developClubRosters(active,{...active,fixtures}.fixtures.filter(fixture=>fixture.round===round))
+ return {...active,fixtures,table,rosters,currentRound:round+1}
 }
 
 export function startNextLeagueSeason(world:FootballWorld):FootballWorld{
  if(world.currentRound<=30)return world
  const champion=world.table[0]?.clubId?getLeagueClub(world,world.table[0].clubId).name:null
- return createFootballWorld('ignored',world.season+1,{champion,table:world.table})
+ const next=createFootballWorld('ignored',world.season+1,{champion,table:world.table})
+ return {...next,rosters:ageRostersForNewSeason(world.rosters)}
 }
