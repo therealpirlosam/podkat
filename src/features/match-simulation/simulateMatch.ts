@@ -1,7 +1,7 @@
 import type { Position } from '../../domain/player/model'
 import type { FormationId } from '../../domain/world/tactics'
 import type { ClubPlayer, ClubTeamSelection } from '../../domain/world/model'
-import { planAutomaticSubstitutions } from '../../game-engine/world/substitutions'
+import { getBenchDepthImpact, planAutomaticSubstitutions } from '../../game-engine/world/substitutions'
 import { getFormation } from '../../game-engine/world/teamSelection'
 import { getTeamChemistryImpact } from '../../game-engine/team/teamChemistry'
 import type { MatchTimelineEvent, SimulatedMatch } from '../../domain/match/model'
@@ -35,6 +35,8 @@ export type MatchSimulationInput = {
   opponentFormation?:FormationId
   teamRoster?:ClubPlayer[]
   teamSelection?:ClubTeamSelection
+  opponentRoster?:ClubPlayer[]
+  opponentSelection?:ClubTeamSelection
 }
 
 const opponentsByTier = [
@@ -78,12 +80,14 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const chemistry = getTeamChemistryImpact(input.teamChemistry ?? 50)
   const teamTactics=getFormation(input.formation)
   const opponentTactics=getFormation(input.opponentFormation)
+  const benchDepthImpact=input.teamRoster&&input.teamSelection?getBenchDepthImpact(input.teamRoster,input.teamSelection):0
+  const opponentBenchDepthImpact=input.opponentRoster&&input.opponentSelection?getBenchDepthImpact(input.opponentRoster,input.opponentSelection):0
   const playerContribution = (input.ovr - 50) * 0.32 + (input.form - 60) * 0.07 + (input.morale - 60) * 0.035
   const teamStrength = clamp(input.clubStrength ?? (56 + playerContribution + squadTier * 1.5), 48, 95) + (homeIsPlayer ? 2 : 0) + chemistry.teamStrengthDelta
   const opponentStrength = input.opponentStrength ?? Math.round(randomBetween(52 + squadTier * 5, 67 + squadTier * 5))
   const strengthDifference = teamStrength - opponentStrength
-  const expectedFor = clamp(1.25 + strengthDifference * 0.045 + chemistry.expectedGoalsDelta + teamTactics.attackModifier*.055 - opponentTactics.defenceModifier*.035, 0.35, 2.45)
-  const expectedAgainst = clamp(1.3 - strengthDifference * 0.035 + opponentTactics.attackModifier*.055 - teamTactics.defenceModifier*.035, 0.35, 2.35)
+  const expectedFor = clamp(1.25 + strengthDifference * 0.045 + chemistry.expectedGoalsDelta + teamTactics.attackModifier*.055 - opponentTactics.defenceModifier*.035 + benchDepthImpact, 0.35, 2.45)
+  const expectedAgainst = clamp(1.3 - strengthDifference * 0.035 + opponentTactics.attackModifier*.055 - teamTactics.defenceModifier*.035 + opponentBenchDepthImpact, 0.35, 2.35)
   const teamGoals = poisson(expectedFor)
   const opponentGoals = poisson(expectedAgainst)
   const homeScore = homeIsPlayer ? teamGoals : opponentGoals
