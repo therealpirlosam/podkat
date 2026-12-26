@@ -19,7 +19,7 @@ describe('player availability in match simulation',()=>{
   const teamRoster=roster.map(player=>player.id===benchId?{...player,isCareerPlayer:true,overall:99,fitness:100}:player)
   const result=simulateMatch({...base,position:'Центральный полузащитник',selectionRole:'bench',teamRoster,teamSelection:selection})
   expect(result.minutesPlayed).toBeGreaterThan(0)
-  expect(result.timeline.some(event=>event.type==='substitution'&&event.detail.includes(teamRoster.find(player=>player.id===benchId)!.firstName))).toBe(true)
+  expect(result.timeline.some(event=>event.type==='substitution'&&event.detail.includes(base.playerName))).toBe(true)
  })
  it('keeps an injured player out and reduces the injury timer by one matchweek',()=>{
   const result=simulateMatch({...base,injuryWeeks:2})
