@@ -130,7 +130,7 @@ function App(){
   if(!window.confirm('Пропустить эту неделю без матча? Тренировка и матч не состоятся.'))return
   const world=simulateLeagueRound(career.world??createFootballWorld(career.club),career.club)
   const result=advanceCareerWeek({...career,world},id,{skipped:true})
-  const restedCareer={...result.career,injuryWeeks:Math.max(0,(career.injuryWeeks??0)-1)}
+  const restedCareer={...result.career,injuryWeeks:Math.max(0,(career.injuryWeeks??0)-1),suspensionMatches:Math.max(0,(career.suspensionMatches??0)-1)}
   const synced={...restedCareer,world:syncCareerPlayer(restedCareer.world??world,restedCareer.club,{firstName:restedCareer.firstName,lastName:restedCareer.lastName,age:restedCareer.age,position:restedCareer.position,overall:restedCareer.ovr,potential:restedCareer.potential,form:restedCareer.form,fatigue:restedCareer.fatigue,injuryWeeks:restedCareer.injuryWeeks,suspensionMatches:restedCareer.suspensionMatches,yellowCards:restedCareer.yellowCards,appearances:restedCareer.appearances,goals:restedCareer.goals,assists:restedCareer.assists,squadLevel:restedCareer.squad})}
   setCareer(synced)
   setNotice('Неделя пропущена. Началась неделя '+result.career.week+'.')
