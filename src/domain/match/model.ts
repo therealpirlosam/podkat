@@ -1,7 +1,7 @@
 export type MatchTimelineEvent = {
   id: string
   minute: number
-  type: 'whistle' | 'goal' | 'substitution' | 'yellow-card' | 'save' | 'chance'
+  type: 'whistle' | 'goal' | 'substitution' | 'yellow-card' | 'red-card' | 'injury' | 'save' | 'chance'
   team: 'player' | 'opponent' | 'neutral'
   title: string
   detail: string
@@ -21,4 +21,7 @@ export type SimulatedMatch = {
   playerGoals: number
   playerAssists: number
   timeline: MatchTimelineEvent[]
+  injuryWeeks?:number
+  suspensionMatches?:number
+  yellowCards?:number
 }
