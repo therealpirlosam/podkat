@@ -452,3 +452,5 @@
 .roster-status.injured,.availability-unavailable{color:#e28b70!important}
 .roster-status.suspended{color:#e6bd68}
 .availability-ready{color:#a7bd83}
+
+.timeline-event.red-card .timeline-mark{color:#ef7767}.timeline-event.injury .timeline-mark{color:#e6bd68}
