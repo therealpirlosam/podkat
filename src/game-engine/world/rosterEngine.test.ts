@@ -33,6 +33,20 @@ describe('club squads and player development',()=>{
   const youth=attachCareerPlayer(world,'Спартак',{firstName:'Молодой',lastName:'Игрок',age:16,position:'Центральный нападающий',overall:99,potential:99,form:100,fatigue:0,appearances:0,goals:0,assists:0,squadLevel:'Академия'})
   expect(getSquadStrength(youth.rosters.spartak)).toBe(baseline)
  })
+ it('removes injured and suspended players from the starting eleven and club strength',()=>{
+  const world=createFootballWorld('Зенит')
+  const roster=world.rosters.zenit
+  const baseline=getSquadStrength(roster)
+  const unavailable=roster.map((player,index)=>index===2?{...player,injuryWeeks:2}:index===3?{...player,suspensionMatches:1}:player)
+  expect(getSquadStrength(unavailable)).toBeLessThan(baseline)
+ })
+ it('reduces injury and suspension timers after the next league match',()=>{
+  const world=createFootballWorld('Зенит')
+  const roster=world.rosters.zenit.map((player,index)=>index===2?{...player,injuryWeeks:2}:index===3?{...player,suspensionMatches:2}:player)
+  const updated=developClubRosters({...world,rosters:{...world.rosters,zenit:roster}},world.fixtures.filter(fixture=>fixture.round===1).map(fixture=>({...fixture,played:true,homeScore:1,awayScore:0})))
+  expect(updated.zenit.find(player=>player.id===roster[2].id)?.injuryWeeks).toBe(1)
+  expect(updated.zenit.find(player=>player.id===roster[3].id)?.suspensionMatches).toBe(1)
+ })
  it('raises team strength when the first-team player ratings improve',()=>{
   const world=createFootballWorld('Зенит')
   const roster=world.rosters.zenit
