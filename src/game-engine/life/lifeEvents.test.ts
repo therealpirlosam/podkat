@@ -14,6 +14,23 @@ describe('off-field life events',()=>{
  it('expires unanswered events without changing relationships or blocking the next week',()=>{const generated=maybeCreateLifeEvent(career());const before=generated.lifeState!;const expired=expirePendingLifeEvent(generated);expect(expired.lifeState?.pendingEvent).toBeNull();expect(expired.lifeState?.familyBond).toBe(before.familyBond);expect(expired.lifeState?.history[0].choiceLabel).toBe('Решение не принято')})
  it('filters press-free first-version events to family friends and team only',()=>{const generated=maybeCreateLifeEvent(career());expect(['family','friends','team','fans']).toContain(generated.lifeState?.pendingEvent?.category)})
 
+
+ it('offers a first fan photo only after the player has appeared and gained local popularity',()=>{
+  const base=createDefaultLifeState()
+  const blockedIds=['family-dinner-invite','friends-meetup','teammate-advice','captain-invite','family-support','team-after-loss','family-birthday','family-call','friends-watch-match','friends-old-neighborhood','team-dinner','team-debut-congrats','team-young-player','team-disagreement','family-distance-talk','friends-distance-talk','team-distance-talk','fans-support-after-poor-match','fans-young-supporter']
+  const player=career({week:10,appearances:3,lifeState:{...base,popularity:5,lastEventWeek:7,eventCooldowns:Object.fromEntries(blockedIds.map(id=>[id,1000]))}})
+  const generated=maybeCreateLifeEvent(player)
+  expect(generated.lifeState?.pendingEvent?.id).toBe('fans-first-photo')
+  const resolved=resolveLifeEvent(generated,'fans-first-photo-yes',()=>880)
+  expect(resolved.lifeState?.fanSupport).toBe(58)
+  expect(resolved.lifeState?.popularity).toBe(7)
+ })
+ it('does not make the press or fans approach an unknown academy player',()=>{
+  const player=career({week:10,appearances:0,squad:'Академия',lifeState:{...createDefaultLifeState(),popularity:0}})
+  const generated=maybeCreateLifeEvent(player)
+  expect(generated.lifeState?.pendingEvent?.category).not.toBe('fans')
+ })
+
  it('unlocks a family conversation only after repeated neglect lowers the bond',()=>{
   const state={...createDefaultLifeState(),familyBond:50,lastEventWeek:7,history:[
    {id:'family-rest:8',week:8,title:'Домой',choiceId:'family-rest',choiceLabel:'Отказаться',outcome:'Режим'},
