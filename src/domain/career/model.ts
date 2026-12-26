@@ -36,7 +36,7 @@ export type WeeklyTrainingState = { plan:TrainingPlan; situation:TrainingSituati
 export type Career = {
   firstName:string; lastName:string; nationality:string; city:string; position:Position; foot:string; origin:string
   traits:[string,string,string]; club:string; avatar:AvatarOptions; skills:Record<string,number>
-  skillProgress:Record<string,number>; fatigue:number; weeklyTraining:WeeklyTrainingState
+  skillProgress:Record<string,number>; fatigue:number; injuryWeeks:number; suspensionMatches:number; yellowCards:number; weeklyTraining:WeeklyTrainingState
   ratingHistory:RatingHistoryItem[]; trainingSituationHistory:string[]; lifeState?:LifeState; world?:FootballWorld
   squad:string; week:number; age:number; stats:CareerStats; ovr:number; potential:number; form:number; morale:number
   coachTrust:number; appearances:number; goals:number; assists:number; events:EventItem[]
