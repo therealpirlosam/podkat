@@ -33,6 +33,13 @@ describe('club squads and player development',()=>{
   const youth=attachCareerPlayer(world,'Спартак',{firstName:'Молодой',lastName:'Игрок',age:16,position:'Центральный нападающий',overall:99,potential:99,form:100,fatigue:0,appearances:0,goals:0,assists:0,squadLevel:'Академия'})
   expect(getSquadStrength(youth.rosters.spartak)).toBe(baseline)
  })
+ it('raises team strength when the first-team player ratings improve',()=>{
+  const world=createFootballWorld('Зенит')
+  const roster=world.rosters.zenit
+  const baseline=getSquadStrength(roster)
+  const improved=roster.map(player=>({...player,overall:player.overall+5}))
+  expect(getSquadStrength(improved)).toBeCloseTo(baseline+5,5)
+ })
  it('develops players independently after a completed matchday',()=>{
   const world=createFootballWorld('Краснодар')
   const round=world.fixtures.filter(f=>f.round===1).map(f=>({...f,played:true,homeScore:2,awayScore:0}))
