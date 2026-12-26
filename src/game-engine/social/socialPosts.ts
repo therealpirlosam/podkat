@@ -1,6 +1,7 @@
 import type { Career, LifeState, SocialPost } from '../../domain/career/model'
 import { createDefaultLifeState } from '../../domain/career/lifeState'
 import { maybeCreatePressEvent } from '../media/pressOffice'
+import { createSocialNews } from '../media/newsFeed'
 
 type Tone='humble'|'ambitious'|'provocative'
 type PostType='match'|'training'|'personal'
@@ -78,5 +79,5 @@ export function publishSocialPost(career:Career,optionId:string):Career{
  }
  const next:Career={...career,lifeState:nextState,morale:clamp(career.morale+(effects.morale??0),20),coachTrust:clamp(career.coachTrust+(effects.coachTrust??0),15,95)}
  const published:Career={...next,events:[{id:career.week*100000+career.events.length+1,week:career.week,title:'Новый пост в соцсетях',description:option.caption+' Реакция: '+likes+' отметок нравится, подписчики '+(followersChange>0?'+':'')+followersChange+'.',kind:'career'},...career.events]}
- return maybeCreatePressEvent(published)
+ return maybeCreatePressEvent(createSocialNews(published))
 }
