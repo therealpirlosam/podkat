@@ -94,8 +94,8 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const entryMinute=played&&!startsMatch?Math.max(1,90-minutesPlayed):0
   const redCardMinute=redCard?Math.round(randomBetween(startsMatch?18:entryMinute+3,startsMatch?78:Math.min(86,entryMinute+20))):0
   const injuryMinute=injury?Math.round(randomBetween(startsMatch?12:entryMinute+2,startsMatch?82:Math.min(88,entryMinute+18))):0
-  if(redCard)minutesPlayed=Math.max(1,Math.min(minutesPlayed,redCardMinute))
-  if(injury)minutesPlayed=Math.max(1,Math.min(minutesPlayed,injuryMinute))
+  if(redCard)minutesPlayed=Math.max(1,Math.min(minutesPlayed,startsMatch?redCardMinute:redCardMinute-entryMinute))
+  if(injury)minutesPlayed=Math.max(1,Math.min(minutesPlayed,startsMatch?injuryMinute:injuryMinute-entryMinute))
   const injuryWeeks=injury?1+Math.floor(Math.random()*3):Math.max(0,(input.injuryWeeks??0)-1)
   const yellowTotal=(input.yellowCards??0)+(yellowCard?1:0)
   const yellowBan=yellowTotal>=4
