@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {createFootballWorld} from './rplLeague'
-import {ageRostersForNewSeason,attachCareerPlayer,createClubRoster,createClubRosters,developClubRosters,getSquadStrength} from './rosterEngine'
+import {ageRostersForNewSeason,attachCareerPlayer,createClubRoster,developClubRosters,getSquadStrength} from './rosterEngine'
 
 describe('club squads and player development',()=>{
  it('generates 23 deterministic players with a balanced position distribution for every club',()=>{
