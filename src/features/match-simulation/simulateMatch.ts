@@ -147,7 +147,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
       detail: assist ? 'Голевая передача: ' + assist + '.' : 'Атака завершилась точным ударом.'
     })
   }
-  if(yellowCard)drafts.push({minute:Math.round(randomBetween(startsMatch?8:playerEntryMinute+1,Math.max(startsMatch?9:playerEntryMinute+2,minutesPlayed))),type:'yellow-card',team:'player',title:'Жёлтая карточка: '+input.playerName,detail:'Предупреждение за грубое нарушение. До автоматической дисквалификации осталось '+(3-nextYellowCards)+' предупреждения.'})
+  if(yellowCard)drafts.push({minute:Math.round(randomBetween(startsMatch?8:playerEntryMinute+1,Math.max(startsMatch?9:playerEntryMinute+2,minutesPlayed))),type:'yellow-card',team:'player',title:'Жёлтая карточка: '+input.playerName,detail:yellowBan?'Четвёртое предупреждение. Игрок пропустит следующий матч.':'Предупреждение за грубое нарушение. До дисквалификации осталось '+(4-nextYellowCards)+' ЖК.'})
   if(redCard)drafts.push({minute:redCardMinute,type:'red-card',team:'player',title:'Удаление: '+input.playerName,detail:'Прямая красная карточка. Игрок пропустит следующие два матча.'})
   if(injury)drafts.push({minute:injuryMinute,type:'injury',team:'player',title:'Травма: '+input.playerName,detail:'Игрок получил повреждение и пропустит '+injuryWeeks+' '+(injuryWeeks===1?'неделю':injuryWeeks<5?'недели':'недель')+'.'})
   if(chemistryMoment)drafts.push(chemistryMoment)
