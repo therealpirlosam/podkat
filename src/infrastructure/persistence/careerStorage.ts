@@ -48,7 +48,7 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
   : deps.createWeeklyTraining({...normalized,fatigue},completed)
  const baseWorld=old.world&&typeof old.world==='object'?old.world:createFootballWorld(old.club)
  const generatedWorld=createFootballWorld(old.club,baseWorld.season??1,{champion:baseWorld.previousSeasonChampion,table:baseWorld.previousSeasonTable})
- const worldWithRosters={...generatedWorld,...baseWorld,rosters:Object.fromEntries(generatedWorld.clubs.map(club=>[club.id,baseWorld.rosters?.[club.id]?.length?baseWorld.rosters[club.id]:generatedWorld.rosters[club.id]]))}
+ const worldWithRosters={...generatedWorld,...baseWorld,rosters:Object.fromEntries(generatedWorld.clubs.map(club=>[club.id,(baseWorld.rosters?.[club.id]?.length?baseWorld.rosters[club.id]:generatedWorld.rosters[club.id]).map(player=>({...player,injuryWeeks:player.injuryWeeks??0,suspensionMatches:player.suspensionMatches??0,yellowCards:player.yellowCards??0}))]))}
  const world=attachCareerPlayer(worldWithRosters,old.club,{firstName:normalized.firstName,lastName:normalized.lastName,age:normalized.age,position:normalized.position,overall:normalized.ovr,potential:normalized.potential??72,form:normalized.form??65,fatigue,injuryWeeks,suspensionMatches,yellowCards,appearances:normalized.appearances??0,goals:normalized.goals??0,assists:normalized.assists??0,squadLevel:normalized.squad})
  return {...normalized,fatigue,injuryWeeks,suspensionMatches,yellowCards,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world}
 }
