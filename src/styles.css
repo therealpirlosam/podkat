@@ -445,3 +445,10 @@
 @media(max-width:600px){.club-roster-panel{padding:12px}.club-roster-summary{gap:6px}.club-roster-summary>div{padding:9px}.club-roster-summary small{font-size:6px}.club-roster-summary b{font-size:16px}}
 
 .club-roster-name small.club-roster-stats{margin-top:2px;color:#b6a78e;font-size:7px;letter-spacing:0}
+
+/* Player availability: injuries and disciplinary bans */
+.club-roster-header,.club-roster-row{grid-template-columns:minmax(155px,1.8fr) minmax(100px,1fr) 42px 44px 44px minmax(92px,.9fr);min-width:520px}
+.roster-status{display:block;text-align:center;font-size:7px;font-weight:900;letter-spacing:.04em;color:#9e967f;white-space:nowrap}
+.roster-status.injured,.availability-unavailable{color:#e28b70!important}
+.roster-status.suspended{color:#e6bd68}
+.availability-ready{color:#a7bd83}
