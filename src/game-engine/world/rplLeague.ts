@@ -108,7 +108,9 @@ export function simulateLeagueRound(world:FootballWorld,playerClubName:string,pl
  let active=world
  if(active.currentRound>30){
   const champion=active.table[0]?.clubId?getLeagueClub(active,active.table[0].clubId).name:null
-  active=createFootballWorld(playerClubName,active.season+1,{champion,table:active.table})
+  const previousRosters=active.rosters
+  const nextSeason=createFootballWorld(playerClubName,active.season+1,{champion,table:active.table})
+  active={...nextSeason,rosters:ageRostersForNewSeason(previousRosters)}
  }
  const round=active.currentRound
  const playerClubId=resolveLeagueClubId(playerClubName)
