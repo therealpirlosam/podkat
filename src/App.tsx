@@ -55,7 +55,14 @@ function App(){
    if(career.matchPlayed){setNotice('На этой неделе матч уже сыгран. Переходи к следующей неделе.');return}
    setNotice('Сначала выполни план тренерского штаба.');setTab('training');return
   }
+  const world=career.world??createFootballWorld(career.club)
+  const fixture=getPlayerLeagueFixture(world,career.club)
+  if(!fixture){setNotice('Календарь лиги недоступен. Перейди к следующей неделе для подготовки нового сезона.');return}
+  const playerClubId=resolveLeagueClubId(career.club)
+  const playerIsHome=fixture.homeClubId===playerClubId
+  const opponentId=playerIsHome?fixture.awayClubId:fixture.homeClubId
   const result=simulateMatch({
+   opponent:getLeagueClub(world,opponentId).name,homeIsPlayer:playerIsHome,
    week:career.week,club:career.club,playerName:career.firstName+' '+career.lastName,position:career.position,ovr:career.ovr,
    form:career.form,morale:career.morale,fatigue:career.fatigue,coachTrust:career.coachTrust,traits:career.traits,squad:career.squad,skills:career.skills,competitionRank:competition?.rank??2,teamChemistry:lifeState.teamChemistry
   })
@@ -70,7 +77,7 @@ function App(){
   const ev:EventItem={id:id(),week:career.week,title:'Матч: '+resultText+' '+result.homeScore+':'+result.awayScore,description:result.opponent+'. '+personalText+' Доверие тренера: '+(resultTrustChange>0?'+':'')+resultTrustChange+'.',kind:'match'}
   const formChange=!played?-1:result.rating!>=7.5?5:result.rating!>=6.5?2:-3
   const moraleChange=result.outcome==='win'?3:result.outcome==='draw'?1:-2
-  const updatedCareer:Career={...career,lastMatch:result,coachTrust:updatedTrust,appearances:career.appearances+(played?1:0),
+  const updatedCareer:Career={...career,world:simulateLeagueRound(world,career.club,result),lastMatch:result,coachTrust:updatedTrust,appearances:career.appearances+(played?1:0),
    goals:career.goals+result.playerGoals,assists:career.assists+result.playerAssists,
    form:Math.min(100,Math.max(25,career.form+formChange)),
    fatigue:Math.min(100,career.fatigue+(played?Math.round(result.minutesPlayed*0.18):3)),
