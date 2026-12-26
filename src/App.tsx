@@ -76,7 +76,8 @@ function App(){
    morale:Math.min(100,Math.max(20,career.morale+moraleChange)),
    matchPlayed:true,events:[ev,...career.events]}
   const fanUpdatedCareer=updateFanProfileAfterMatch(updatedCareer,result)
-   const withLifeEvent=maybeCreateLifeEvent(fanUpdatedCareer)
+  const newsUpdatedCareer=createMatchNews(fanUpdatedCareer,result)
+  const withLifeEvent=maybeCreateLifeEvent(newsUpdatedCareer)
   const withPressEvent=maybeCreatePressEvent(withLifeEvent)
   setCareer(withPressEvent)
   setNotice(withPressEvent.lifeState?.pendingPressEvent?'После матча журналисты хотят задать тебе вопрос.':withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':'Матч завершён. Результат и статистика сохранены в карьере.')
