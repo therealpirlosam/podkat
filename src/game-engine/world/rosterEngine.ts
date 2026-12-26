@@ -1,5 +1,5 @@
 import type { ClubPlayer, ClubTeamSelection, FootballWorld, LeagueClub, SquadPosition } from '../../domain/world/model'
-import { normalizeTeamSelection } from './teamSelection'
+import { getFormation, normalizeTeamSelection } from './teamSelection'
 
 const FIRST_NAMES=['Александр','Максим','Артём','Иван','Даниил','Михаил','Егор','Кирилл','Матвей','Роман','Никита','Дмитрий','Тимур','Лев','Илья','Сергей','Андрей','Руслан','Марк','Георгий','Али','Эмиль','Ярослав','Павел','Антон','Владислав','Денис','Фёдор','Константин','Богдан','Амир','Давид']
 const LAST_NAMES=['Соколов','Кузнецов','Попов','Лебедев','Козлов','Новиков','Морозов','Петров','Волков','Соловьёв','Васильев','Зайцев','Павлов','Семёнов','Голубев','Виноградов','Беляев','Тарасов','Комаров','Орлов','Медведев','Фёдоров','Михайлов','Андреев','Николаев','Гусев','Баранов','Осипов','Жуков','Киселёв','Макаров','Ершов','Захаров','Сергеев','Борисов','Яковлев']
@@ -37,8 +37,7 @@ export function getSquadStrength(roster:ClubPlayer[],savedSelection?:ClubTeamSel
  const average=lineup.reduce((sum,player)=>sum+player.overall,0)/lineup.length
  const form=lineup.reduce((sum,player)=>sum+player.form,0)/lineup.length
  const fitness=lineup.reduce((sum,player)=>sum+player.fitness,0)/lineup.length
- const shape=selection.formation==='4-3-3'?2:selection.formation==='3-4-3'?3:selection.formation==='4-2-3-1'?0:1
- return clamp(average+(form-60)*.035+(fitness-80)*.025+shape*.12,45,95)
+ return clamp(average+(form-60)*.035+(fitness-80)*.025,45,95)
 }
 function pickWeighted<T extends {position:SquadPosition}>(players:T[],random:()=>number,kind:'scorer'|'assist'):T|undefined{
  const weight=(player:T)=>kind==='scorer'?player.position==='Нападающий'?5:player.position==='Полузащитник'?2.4:player.position==='Защитник' ? 0.35 : 0.01:player.position==='Полузащитник'?4:player.position==='Нападающий'?2.2:player.position==='Защитник' ? 0.65 : 0.02
@@ -62,7 +61,10 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   const selection=normalizeTeamSelection(roster,world.teamSelections?.[club.id])
   const selectedIds=new Set(selection.startingXI)
   const startingPlayers=fixture?roster.filter(player=>selectedIds.has(player.id)):[]
-  const substituteIds=new Set(fixture?selection.bench.slice(0,3):[])
+  const substituteCandidates=selection.bench.map(id=>roster.find(player=>player.id===id)).filter((player):player is ClubPlayer=>Boolean(player))
+  const selectedSubstitutes=['Защитник','Полузащитник','Нападающий'].map(position=>substituteCandidates.find(player=>player.position===position)?.id).filter((id):id is string=>Boolean(id))
+  for(const id of selection.bench){if(selectedSubstitutes.length>=3)break;if(!selectedSubstitutes.includes(id)&&roster.find(player=>player.id===id)?.position!=='Вратарь')selectedSubstitutes.push(id)}
+  const substituteIds=new Set(fixture?selectedSubstitutes:[])
   const starters=new Set(startingPlayers.map(player=>player.id))
   const goalCounts=new Map<string,number>()
   const assistCounts=new Map<string,number>()
