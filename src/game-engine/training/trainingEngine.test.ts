@@ -39,7 +39,7 @@ describe('training outcomes',()=>{
   const result=completeTrainingSession({...base,week:3,weeklyTraining:weekly},'help')
   expect(result.lifeState?.teamChemistry).toBe(58)
   expect(result.weeklyTraining.outcome?.teamChemistryChange).toBe(8)
-  expect(result.weeklyTraining.outcome?.description).toContain('Командная химия +8')
+  expect(result.weeklyTraining.outcome?.description).toBe('Работа с партнёрами')
  })
  it('remembers resolved situations to prevent immediate repeats',()=>{const state=createWeeklyTraining({position:'Центральный нападающий',week:3,fatigue:0});const result=completeTrainingSession(makeCareer({week:3,weeklyTraining:state}),state.situation?.choices[0].id??null);expect(result.trainingSituationHistory).toContain(state.situation?.id)})
  it('rejects duplicate sessions',()=>{expect(()=>completeTrainingSession(makeCareer({trained:true}),null)).toThrow('уже завершена')})
