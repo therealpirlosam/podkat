@@ -16,6 +16,7 @@ import { getSocialPostOptions, publishSocialPost } from './game-engine/social/so
 import { maybeCreatePressEvent, resolvePressEvent } from './game-engine/media/pressOffice'
 import { createMatchNews } from './game-engine/media/newsFeed'
 import { createFootballWorld, getLeagueClub, getPlayerLeagueFixture, resolveLeagueClubId, simulateLeagueRound } from './game-engine/world/rplLeague'
+import { attachCareerPlayer, getSquadStrength, syncCareerPlayer } from './game-engine/world/rosterEngine'
 
 type Tab = 'overview' | 'player' | 'club' | 'league' | 'calendar' | 'training' | 'social' | 'press' | 'news'
 const skillGroups=(position:Position):{title:string;skills:[string,string][]}[]=>position==='Вратарь'?[{title:'Вратарские навыки',skills:GOALKEEPER_SKILLS}]:[{title:'Атака',skills:FIELD_SKILLS.slice(0,9)},{title:'Защита',skills:FIELD_SKILLS.slice(9,14)},{title:'Физика и техника',skills:FIELD_SKILLS.slice(14)}]
@@ -37,7 +38,11 @@ function App(){
  const displayedLeagueFixtures=world?world.fixtures.filter(fixture=>fixture.season===world.season&&fixture.round===displayedLeagueRound):[]
  const createFromDraft=(draft:PlayerDraft)=>{
   const s:CareerStats={speed:draft.skills.speed||40,shooting:draft.skills.shooting||40,passing:draft.skills.shortPassing||40,dribbling:draft.skills.dribbling||40,defending:draft.skills.tackling||40,physical:draft.skills.strength||40,tactical:draft.skills.positioning||40}
-  setCareer({firstName:draft.firstName,lastName:draft.lastName,nationality:draft.nationality,city:draft.city,position:draft.position as Position,foot:draft.foot,origin:draft.origin,traits:draft.traits,club:draft.club,avatar:draft.avatar,skills:draft.skills,ovr:Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position))),squad:draft.origin==='Выпускник академии'?'Молодёжная команда':'Академия',week:1,age:16,stats:s,potential:72+Math.floor(Math.random()*19),form:65,morale:70,coachTrust:draft.origin==='Выпускник академии'?62:58,appearances:0,goals:0,assists:0,trained:false,matchPlayed:false,lastMatch:null,competitors:createPositionCompetition(draft.position as Position,Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position)))),skillProgress:{},fatigue:0,ratingHistory:[{week:1,from:null,to:Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position))),change:0,reason:'Стартовый рейтинг карьеры'}],trainingSituationHistory:[],lifeState:createDefaultLifeState(),world:createFootballWorld(draft.club),weeklyTraining:createWeeklyTraining({position:draft.position as Position,week:1,fatigue:0,coachTrust:draft.origin==='Выпускник академии'?62:58,form:65,ovr:Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position))),appearances:0,traits:draft.traits,squad:draft.origin==='Выпускник академии'?'Молодёжная команда':'Академия',lastMatch:null,trainingSituationHistory:[]}),events:[{id:id(),week:1,title:'Первый день в клубе',description:'Ты подписал молодёжное соглашение. Теперь всё зависит от работы на поле.',kind:'career'}]})
+  const initialOvr=Math.max(50,Math.min(60,calculateOvr(draft.skills,draft.position)))
+  const initialPotential=72+Math.floor(Math.random()*19)
+  const initialSquad=draft.origin==='Выпускник академии'?'Молодёжная команда':'Академия'
+  const initialWorld=attachCareerPlayer(createFootballWorld(draft.club),draft.club,{firstName:draft.firstName,lastName:draft.lastName,age:16,position:draft.position,overall:initialOvr,potential:initialPotential,form:65,fatigue:0,appearances:0,goals:0,assists:0,squadLevel:initialSquad})
+  setCareer({firstName:draft.firstName,lastName:draft.lastName,nationality:draft.nationality,city:draft.city,position:draft.position as Position,foot:draft.foot,origin:draft.origin,traits:draft.traits,club:draft.club,avatar:draft.avatar,skills:draft.skills,ovr:initialOvr,squad:initialSquad,week:1,age:16,stats:s,potential:initialPotential,form:65,morale:70,coachTrust:draft.origin==='Выпускник академии'?62:58,appearances:0,goals:0,assists:0,trained:false,matchPlayed:false,lastMatch:null,competitors:createPositionCompetition(draft.position as Position,initialOvr),skillProgress:{},fatigue:0,ratingHistory:[{week:1,from:null,to:initialOvr,change:0,reason:'Стартовый рейтинг карьеры'}],trainingSituationHistory:[],lifeState:createDefaultLifeState(),world:initialWorld,weeklyTraining:createWeeklyTraining({position:draft.position as Position,week:1,fatigue:0,coachTrust:draft.origin==='Выпускник академии'?62:58,form:65,ovr:initialOvr,appearances:0,traits:draft.traits,squad:draft.origin==='Выпускник академии'?'Молодёжная команда':'Академия',lastMatch:null,trainingSituationHistory:[]}),events:[{id:id(),week:1,title:'Первый день в клубе',description:'Ты подписал молодёжное соглашение. Теперь всё зависит от работы на поле.',kind:'career'}]})
   setTab('overview');setNotice('Карьера создана. Добро пожаловать в команду!')
  }
  const train=(choiceId:string|null)=>{
@@ -67,7 +72,7 @@ function App(){
   const opponentId=playerIsHome?fixture.awayClubId:fixture.homeClubId
   const result=simulateMatch({
    opponent:getLeagueClub(world,opponentId).name,homeIsPlayer:playerIsHome,
-   week:career.week,club:career.club,playerName:career.firstName+' '+career.lastName,position:career.position,ovr:career.ovr,
+   week:career.week,club:career.club,playerName:career.firstName+' '+career.lastName,clubStrength:getSquadStrength(world.rosters[playerClubId]??[]),opponentStrength:getSquadStrength(world.rosters[opponentId]??[]),position:career.position,ovr:career.ovr,
    form:career.form,morale:career.morale,fatigue:career.fatigue,coachTrust:career.coachTrust,traits:career.traits,squad:career.squad,skills:career.skills,competitionRank:competition?.rank??2,teamChemistry:lifeState.teamChemistry
   })
   const played=result.minutesPlayed>0
@@ -87,7 +92,8 @@ function App(){
    fatigue:Math.min(100,career.fatigue+(played?Math.round(result.minutesPlayed*0.18):3)),
    morale:Math.min(100,Math.max(20,career.morale+moraleChange)),
    matchPlayed:true,events:[ev,...career.events]}
-  const fanUpdatedCareer=updateFanProfileAfterMatch(updatedCareer,result)
+  const syncedCareer={...updatedCareer,world:syncCareerPlayer(updatedCareer.world!,updatedCareer.club,{firstName:updatedCareer.firstName,lastName:updatedCareer.lastName,age:updatedCareer.age,position:updatedCareer.position,overall:updatedCareer.ovr,potential:updatedCareer.potential,form:updatedCareer.form,fatigue:updatedCareer.fatigue,appearances:updatedCareer.appearances,goals:updatedCareer.goals,assists:updatedCareer.assists,squadLevel:updatedCareer.squad})}
+  const fanUpdatedCareer=updateFanProfileAfterMatch(syncedCareer,result)
   const newsUpdatedCareer=createMatchNews(fanUpdatedCareer,result)
   const withLifeEvent=maybeCreateLifeEvent(newsUpdatedCareer)
   const withPressEvent=maybeCreatePressEvent(withLifeEvent)
@@ -112,7 +118,8 @@ function App(){
   if(!career)return
   if(!canAdvanceWeek(career)){setNotice('Сначала сыграй матч. Если хочешь пропустить неделю, используй отдельное действие в календаре.');return}
   const result=advanceCareerWeek(career,id)
-  setCareer(result.career)
+  const synced={...result.career,world:syncCareerPlayer(result.career.world??createFootballWorld(result.career.club),result.career.club,{firstName:result.career.firstName,lastName:result.career.lastName,age:result.career.age,position:result.career.position,overall:result.career.ovr,potential:result.career.potential,form:result.career.form,fatigue:result.career.fatigue,appearances:result.career.appearances,goals:result.career.goals,assists:result.career.assists,squadLevel:result.career.squad})}
+  setCareer(synced)
   setNotice(result.promotion?'Повышение! Теперь ты в команде: '+result.promotion.to+'.':'Новая неделя началась.')
  }
  const skipWeek=()=>{
@@ -120,7 +127,8 @@ function App(){
   if(!window.confirm('Пропустить эту неделю без матча? Тренировка и матч не состоятся.'))return
   const world=simulateLeagueRound(career.world??createFootballWorld(career.club),career.club)
   const result=advanceCareerWeek({...career,world},id,{skipped:true})
-  setCareer(result.career)
+  const synced={...result.career,world:syncCareerPlayer(result.career.world??world,result.career.club,{firstName:result.career.firstName,lastName:result.career.lastName,age:result.career.age,position:result.career.position,overall:result.career.ovr,potential:result.career.potential,form:result.career.form,fatigue:result.career.fatigue,appearances:result.career.appearances,goals:result.career.goals,assists:result.career.assists,squadLevel:result.career.squad})}
+  setCareer(synced)
   setNotice('Неделя пропущена. Началась неделя '+result.career.week+'.')
  }
  const reset=()=>{if(window.confirm('Удалить текущую карьеру и перейти к созданию новой?')){clearCareer(localStorage);setCareer(null);setTab('overview')}}
