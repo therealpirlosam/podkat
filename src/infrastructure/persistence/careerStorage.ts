@@ -3,6 +3,7 @@ import type { Position } from '../../domain/player/model'
 import type { PositionCompetitor } from '../../domain/club/model'
 import { FIELD_SKILLS, GOALKEEPER_SKILLS } from '../../data/playerSkills'
 import { createDefaultLifeState } from '../../domain/career/lifeState'
+import { createFootballWorld } from '../../game-engine/world/rplLeague'
 
 export const CAREER_STORAGE_KEY = 'podkat-career-v5'
 export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v4'
@@ -40,7 +41,8 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const weeklyTraining=old.weeklyTraining?.plan
   ? {...old.weeklyTraining,completed:old.weeklyTraining.completed||completed,situation:completed?null:old.weeklyTraining.situation}
   : deps.createWeeklyTraining({...normalized,fatigue},completed)
- return {...normalized,fatigue,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState}
+ const world=old.world&&typeof old.world==='object'?old.world:createFootballWorld(old.club)
+ return {...normalized,fatigue,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world}
 }
 function decodeVersionedSave(value:unknown,version:number):Career|null{
  if(!isRecord(value)||value.schemaVersion!==version||!isRecord(value.career))return null
