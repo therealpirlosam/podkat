@@ -84,6 +84,10 @@ function App(){
   try{setCareer(resolveLifeEvent(career,choiceId,id));setNotice('Решение принято. Его последствия сохранены в истории карьеры.')}
   catch(error){setNotice(error instanceof Error?error.message:'Не удалось сохранить решение.')}
  }
+ const publishPost=(optionId:string)=>{
+  if(!career)return
+  try{setCareer(publishSocialPost(career,optionId));setNotice('Пост опубликован. Реакции и новые подписчики уже в профиле.')}catch(error){setNotice(error instanceof Error?error.message:'Не удалось опубликовать пост.')}
+ }
  const advance=()=>{
   if(!career)return
   if(!canAdvanceWeek(career)){setNotice('Сначала сыграй матч. Если хочешь пропустить неделю, используй отдельное действие в календаре.');return}
