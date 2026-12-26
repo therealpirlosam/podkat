@@ -443,3 +443,5 @@
 .club-roster-row.career-player-row .club-roster-name b{color:var(--lime)}
 .club-roster-note{margin:12px 0 0;color:#8e8475;font-size:8px;line-height:1.6}
 @media(max-width:600px){.club-roster-panel{padding:12px}.club-roster-summary{gap:6px}.club-roster-summary>div{padding:9px}.club-roster-summary small{font-size:6px}.club-roster-summary b{font-size:16px}}
+
+.club-roster-name small.club-roster-stats{margin-top:2px;color:#b6a78e;font-size:7px;letter-spacing:0}
