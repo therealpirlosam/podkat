@@ -63,5 +63,7 @@ describe('RPL world simulation',()=>{
   expect(next.previousSeasonChampion).toBe(getLeagueClub(world,champion).name)
   expect(next.previousSeasonTable).toEqual(world.table)
   expect(next.table.every(row=>row.played===0)).toBe(true)
+  expect(next.rosters.zenit[0].age).toBe(world.rosters.zenit[0].age+1)
+  expect(next.rosters.zenit[0].appearances).toBe(world.rosters.zenit[0].appearances)
  })
 })
