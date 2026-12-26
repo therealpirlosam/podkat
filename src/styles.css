@@ -454,3 +454,18 @@
 .availability-ready{color:#a7bd83}
 
 .timeline-event.red-card .timeline-mark{color:#ef7767}.timeline-event.injury .timeline-mark{color:#e6bd68}
+
+/* Tactical formation and matchday squad */
+.tactics-controls{display:grid;grid-template-columns:minmax(180px,.8fr) 1.2fr;gap:14px;align-items:end;padding:14px;background:#ffffff05;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.tactics-controls>div{display:grid;gap:7px}.tactics-controls label,.tactics-groups small{font-size:7px;font-weight:900;letter-spacing:.12em;color:#9e927e}
+.tactics-controls select{width:100%;min-width:0;background:#111923;color:#eee3cf;border:1px solid #ffffff20;border-radius:7px;padding:10px;font:inherit;font-size:10px}
+.tactics-controls p{margin:0;color:#9e9587;font-size:9px;line-height:1.6}
+.tactics-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.tactics-groups>div{display:grid;gap:6px;min-width:0;padding:11px;background:#ffffff05;border:1px solid var(--line);border-radius:9px}
+.tactics-groups b{font-size:12px;color:var(--lime)}
+.tactics-groups span{font-size:8px;line-height:1.6;color:#aaa08f}
+.roster-role-cell{display:grid;gap:6px;justify-items:center}
+.roster-role-actions{display:flex;gap:3px}
+.roster-role-actions button{border:1px solid #ffffff20;border-radius:4px;background:#ffffff06;color:#a89d8b;padding:4px 5px;font-size:6px;font-weight:900;letter-spacing:.04em}
+.roster-role-actions button.active{border-color:var(--lime);color:var(--lime);background:#c9dc7540}
+@media(max-width:600px){.tactics-controls{grid-template-columns:1fr;gap:8px;padding:10px}.tactics-groups{gap:6px}.tactics-groups>div{padding:8px}.tactics-groups span{font-size:7px}}
