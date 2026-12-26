@@ -9,7 +9,8 @@ function makeCareer(overrides:Partial<Career>={}):Career{
 describe('player social posts',()=>{
  it('offers contextual match and training posts plus a personal post',()=>{
   const career=makeCareer({matchPlayed:true,lastMatch:{week:4,minutesPlayed:75} as unknown as Career['lastMatch']})
-  expect(getSocialPostOptions(career).map(item=>item.id)).toEqual(expect.arrayContaining(['match-humble','training-ambitious','personal-provocative']))
+  expect(getSocialPostOptions(career).map(item=>item.id)).toEqual(expect.arrayContaining(['match-humble','personal-provocative']))
+  expect(getSocialPostOptions(career).some(item=>item.type==='training')).toBe(false)
  })
  it('publishes one post, grows followers and records the post in career history',()=>{
   const career=makeCareer()
