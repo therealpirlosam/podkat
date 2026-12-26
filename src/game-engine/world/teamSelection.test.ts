@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {createFootballWorld} from './rplLeague'
-import {assignPlayerToSelection,createTeamSelection,normalizeTeamSelection} from './teamSelection'
+import {assignPlayerToSelection,createTeamSelection,moveBenchPriority,normalizeTeamSelection} from './teamSelection'
 
 describe('club tactical selection',()=>{
  it('creates a complete starting eleven and seven substitutes for every formation',()=>{
@@ -33,6 +33,7 @@ describe('club tactical selection',()=>{
   expect(restored.bench).toHaveLength(7)
   expect(restored.startingXI.slice(0,8)).toEqual(saved.startingXI.slice(0,8))
  })
+ it('moves a substitute up and down in the manual priority order',()=>{const world=createFootballWorld('Зенит');const selection=createTeamSelection(world.rosters.zenit);const first=selection.bench[0];const second=selection.bench[1];const moved=moveBenchPriority(selection,second,'up');expect(moved.bench[0]).toBe(second);expect(moved.bench[1]).toBe(first);expect(moveBenchPriority(moved,second,'down').bench).toEqual(selection.bench)})
  it('swaps players between the starting eleven and bench without changing squad sizes',()=>{
   const world=createFootballWorld('Зенит')
   const roster=world.rosters.zenit
