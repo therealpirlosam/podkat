@@ -37,7 +37,8 @@ describe('club squads and player development',()=>{
   const world=createFootballWorld('Зенит')
   const roster=world.rosters.zenit
   const baseline=getSquadStrength(roster)
-  const unavailable=roster.map((player,index)=>index===2?{...player,injuryWeeks:2}:index===3?{...player,suspensionMatches:1}:player)
+  const topDefenders=roster.filter(player=>player.position==='Защитник').sort((a,b)=>b.overall-a.overall).slice(0,2)
+  const unavailable=roster.map(player=>player.id===topDefenders[0].id?{...player,injuryWeeks:2}:player.id===topDefenders[1].id?{...player,suspensionMatches:1}:player)
   expect(getSquadStrength(unavailable)).toBeLessThan(baseline)
  })
  it('reduces injury and suspension timers after the next league match',()=>{
