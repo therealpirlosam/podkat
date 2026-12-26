@@ -76,14 +76,19 @@ function App(){
    matchPlayed:true,events:[ev,...career.events]}
   const fanUpdatedCareer=updateFanProfileAfterMatch(updatedCareer,result)
    const withLifeEvent=maybeCreateLifeEvent(fanUpdatedCareer)
-  setCareer(withLifeEvent)
-  setNotice(withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':'Матч завершён. Результат и статистика сохранены в карьере.')
-  setTab(withLifeEvent.lifeState?.pendingEvent?'overview':'calendar')
+  const withPressEvent=maybeCreatePressEvent(withLifeEvent)
+  setCareer(withPressEvent)
+  setNotice(withPressEvent.lifeState?.pendingPressEvent?'После матча журналисты хотят задать тебе вопрос.':withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':'Матч завершён. Результат и статистика сохранены в карьере.')
+  setTab(withPressEvent.lifeState?.pendingPressEvent?'press':withLifeEvent.lifeState?.pendingEvent?'overview':'calendar')
  }
  const chooseLifeEvent=(choiceId:string)=>{
   if(!career)return
   try{setCareer(resolveLifeEvent(career,choiceId,id));setNotice('Решение принято. Его последствия сохранены в истории карьеры.')}
   catch(error){setNotice(error instanceof Error?error.message:'Не удалось сохранить решение.')}
+ }
+ const choosePressEvent=(choiceId:string)=>{
+  if(!career)return
+  try{setCareer(resolvePressEvent(career,choiceId));setNotice('Ответ опубликован. Репутация в прессе и отношения обновлены.')}catch(error){setNotice(error instanceof Error?error.message:'Не удалось сохранить ответ.')}
  }
  const publishPost=(optionId:string)=>{
   if(!career)return
