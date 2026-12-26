@@ -25,8 +25,8 @@ describe('training outcomes',()=>{
   const lowIds=new Set<string>()
   const highIds=new Set<string>()
   for(let week=3;week<=90;week++){
-   const low=createWeeklyTraining({...base,week,lifeState:{familyBond:60,friendship:60,teamChemistry:25,popularity:0,fanSupport:50,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
-   const high=createWeeklyTraining({...base,week,lifeState:{familyBond:60,friendship:60,teamChemistry:85,popularity:0,fanSupport:50,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
+   const low=createWeeklyTraining({...base,week,lifeState:{familyBond:60,friendship:60,teamChemistry:25,popularity:0,fanSupport:50,followers:36,socialPosts:[],lastPostWeek:0,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
+   const high=createWeeklyTraining({...base,week,lifeState:{familyBond:60,friendship:60,teamChemistry:85,popularity:0,fanSupport:50,followers:36,socialPosts:[],lastPostWeek:0,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
    if(low.situation)lowIds.add(low.situation.id)
    if(high.situation)highIds.add(high.situation.id)
   }
@@ -34,7 +34,7 @@ describe('training outcomes',()=>{
   expect(highIds).toContain('team-combination-drill')
  })
  it('applies team chemistry changes from a training decision',()=>{
-  const base=makeCareer({lifeState:{familyBond:65,friendship:65,teamChemistry:50,popularity:0,fanSupport:50,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
+  const base=makeCareer({lifeState:{familyBond:65,friendship:65,teamChemistry:50,popularity:0,fanSupport:50,followers:36,socialPosts:[],lastPostWeek:0,recentEventIds:[],eventCooldowns:{},lastEventWeek:0,pendingEvent:null,history:[]}})
   const weekly={...createWeeklyTraining({position:base.position,week:3,fatigue:0}),situation:{id:'captain-request',title:'Просьба капитана',description:'Проверка',choices:[{id:'help',label:'Помочь',description:'Работа с партнёрами',progressMultiplier:1,fatigueDelta:0,trustDelta:0,moraleDelta:0,teamChemistryDelta:8}]}}
   const result=completeTrainingSession({...base,week:3,weeklyTraining:weekly},'help')
   expect(result.lifeState?.teamChemistry).toBe(58)
