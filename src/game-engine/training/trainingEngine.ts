@@ -119,7 +119,6 @@ export function completeTrainingSession(career:Career,choiceId:string|null):Care
  const teamChemistryChange=choice?.teamChemistryDelta??0
  const currentLifeState=career.lifeState??createDefaultLifeState()
  const lifeState={...currentLifeState,teamChemistry:clamp(currentLifeState.teamChemistry+teamChemistryChange,0,100)}
- const outcomeDescription=(choice?.description??'Занятие выполнено по плану тренерского штаба.')+(teamChemistryChange!==0?' Командная химия '+(teamChemistryChange>0?'+':'')+teamChemistryChange+'.':'')
- const nextState:WeeklyTrainingState={...career.weeklyTraining,completed:true,choiceId,outcome:{description:outcomeDescription,progressAdded,skillsImproved:improved,fatigueChange:nextFatigue-career.fatigue,teamChemistryChange}}
+ const nextState:WeeklyTrainingState={...career.weeklyTraining,completed:true,choiceId,outcome:{description:choice?.description??'Занятие выполнено по плану тренерского штаба.',progressAdded,skillsImproved:improved,fatigueChange:nextFatigue-career.fatigue,teamChemistryChange}}
  return {...career,lifeState,skills,skillProgress,stats:updateStats(career,skills),ovr:nextOvr,ratingHistory,trainingSituationHistory,fatigue:nextFatigue,form:clamp(career.form+(career.weeklyTraining.plan.category==='Восстановление'?1:2),25,100),morale:clamp(career.morale+moraleDelta,20,100),coachTrust:clamp(career.coachTrust+trustDelta,15,95),trained:true,weeklyTraining:nextState}
 }
