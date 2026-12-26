@@ -37,6 +37,14 @@ export function getSquadStrength(roster:ClubPlayer[]):number{
  const fitness=lineup.reduce((sum,player)=>sum+player.fitness,0)/11
  return clamp(average+(form-60)*.035+(fitness-80)*.025,45,95)
 }
+function pickWeighted<T extends {position:SquadPosition}>(players:T[],random:()=>number,kind:'scorer'|'assist'):T|undefined{
+ const weight=(player:T)=>kind==='scorer'?player.position==='Нападающий'?5:player.position==='Полузащитник'?2.4:player.position==='Защитник'?.35:.01:player.position==='Полузащитник'?4:player.position==='Нападающий'?2.2:player.position==='Защитник'?.65:.02
+ const total=players.reduce((sum,player)=>sum+weight(player),0)
+ if(!total)return undefined
+ let value=random()*total
+ for(const player of players){value-=weight(player);if(value<=0)return player}
+ return players[players.length-1]
+}
 export function developClubRosters(world:FootballWorld,playedFixtures:FootballWorld['fixtures']):Record<string,ClubPlayer[]>{
  const played=playedFixtures.filter(fixture=>fixture.played)
  const matchByClub=new Map<string,typeof played[number]>()
@@ -48,11 +56,23 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   const isHome=fixture?.homeClubId===club.id
   const won=fixture?((isHome?fixture.homeScore!:fixture.awayScore!)>(isHome?fixture.awayScore!:fixture.homeScore!)):false
   const drew=fixture?fixture.homeScore===fixture.awayScore:false
-  const starters=fixture?new Set(roster.filter(p=>p.squadLevel==='Основной состав'&&p.injuryWeeks===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
+  const startingPlayers=fixture?roster.filter(p=>p.squadLevel==='Основной состав'&&p.injuryWeeks===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
    const limit:Record<SquadPosition,number>={'Вратарь':1,'Защитник':4,'Полузащитник':3,'Нападающий':3}
    if(picked.filter(x=>x.position===p.position).length<limit[p.position])picked.push(p)
    return picked
-  },[]).map(p=>p.id)):new Set<string>()
+  },[]):[]
+  const starters=new Set(startingPlayers.map(player=>player.id))
+  const goalCounts=new Map<string,number>()
+  const assistCounts=new Map<string,number>()
+  if(fixture){
+   const goals=isHome?fixture.homeScore!:fixture.awayScore!
+   const random=randomFor(hash(club.id+'-'+world.season+'-'+world.currentRound+'-match-stats'))
+   for(let goal=0;goal<goals;goal++){
+    const scorer=pickWeighted(startingPlayers,random,'scorer')
+    if(scorer)goalCounts.set(scorer.id,(goalCounts.get(scorer.id)??0)+1)
+    if(random()<.68){const candidates=startingPlayers.filter(player=>player.id!==scorer?.id);const assist=pickWeighted(candidates,random,'assist');if(assist)assistCounts.set(assist.id,(assistCounts.get(assist.id)??0)+1)}
+   }
+  }
   next[club.id]=roster.map(player=>{
    const random=randomFor(hash(player.id+'-'+world.season+'-'+world.currentRound))
    let overall=player.overall
@@ -65,7 +85,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
    const resultForm=fixture?(won?2:drew?0:-2):0
    const form=clamp(Math.round(player.form+(starter?resultForm:0)+(random()-.5)*2),25,100)
    const fitness=clamp(player.fitness+(starter?-13:fixture?5:3),35,100)
-   return {...player,overall,developmentProgress:progress,form,fitness,appearances:player.appearances+(starter?1:0),injuryWeeks:Math.max(0,player.injuryWeeks-(fixture?1:0))}
+   return {...player,overall,developmentProgress:progress,form,fitness,appearances:player.appearances+(starter?1:0),goals:player.goals+(goalCounts.get(player.id)??0),assists:player.assists+(assistCounts.get(player.id)??0),injuryWeeks:Math.max(0,player.injuryWeeks-(fixture?1:0))}
   })
  }
  return next
