@@ -23,6 +23,9 @@ export type MatchSimulationInput = {
   homeIsPlayer?: boolean
   clubStrength?: number
   opponentStrength?: number
+  injuryWeeks?:number
+  suspensionMatches?:number
+  yellowCards?:number
 }
 
 const opponentsByTier = [
@@ -77,13 +80,27 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const outcome = teamGoals > opponentGoals ? 'win' : teamGoals < opponentGoals ? 'loss' : 'draw'
 
   const isGoalkeeper = input.position === 'Вратарь'
+  const unavailable=(input.injuryWeeks??0)>0||(input.suspensionMatches??0)>0
   const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025) - input.fatigue * 0.003 + chemistry.selectionDelta, 0.12, 0.94)
   const competitionAdjustment = ((input.competitionRank ?? 2) - 2) * -0.035
-  const played = Math.random() < clamp(starterChance + competitionAdjustment, 0.15, 0.96)
+  const played = !unavailable && Math.random() < clamp(starterChance + competitionAdjustment, 0.15, 0.96)
   const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012 - input.fatigue * 0.002, 0.08, 0.92)
   const startsMatch = played && Math.random() < clamp(starterRoleChance + competitionAdjustment * 1.4, 0.1, 0.95)
   const fatigueMinutesPenalty = Math.min(18, Math.round(input.fatigue * 0.16))
-  const minutesPlayed = !played ? 0 : Math.max(8, Math.round((startsMatch ? randomBetween(55, 90) : randomBetween(12, 38)) - fatigueMinutesPenalty))
+  let minutesPlayed = !played ? 0 : Math.max(8, Math.round((startsMatch ? randomBetween(55, 90) : randomBetween(12, 38)) - fatigueMinutesPenalty))
+  const redCard=played&&Math.random()<0.008
+  const yellowCard=played&&!redCard&&Math.random()<(input.position.includes('защитник')?0.19:input.position.includes('полузащитник')?0.14:0.08)
+  const injury=played&&!redCard&&Math.random()<0.022
+  const entryMinute=played&&!startsMatch?Math.max(1,90-minutesPlayed):0
+  const redCardMinute=redCard?Math.round(randomBetween(startsMatch?18:entryMinute+3,startsMatch?78:Math.min(86,entryMinute+20))):0
+  const injuryMinute=injury?Math.round(randomBetween(startsMatch?12:entryMinute+2,startsMatch?82:Math.min(88,entryMinute+18))):0
+  if(redCard)minutesPlayed=Math.max(1,Math.min(minutesPlayed,redCardMinute))
+  if(injury)minutesPlayed=Math.max(1,Math.min(minutesPlayed,injuryMinute))
+  const injuryWeeks=injury?1+Math.floor(Math.random()*3):Math.max(0,(input.injuryWeeks??0)-1)
+  const yellowTotal=(input.yellowCards??0)+(yellowCard?1:0)
+  const yellowBan=yellowTotal>=4
+  const suspensionMatches=redCard?2:yellowBan?1:Math.max(0,(input.suspensionMatches??0)-(unavailable?1:0))
+  const nextYellowCards=redCard||yellowBan?0:yellowTotal
   const timeFactor = minutesPlayed / 90
   const hasTrait = (trait: string) => input.traits.includes(trait)
 
@@ -116,7 +133,7 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
     { minute: 90, type: 'whistle', team: 'neutral', title: 'Финальный свисток', detail: 'Матч завершён.' }
   ]
 
-  const playerEntryMinute = played && !startsMatch ? Math.max(1, 90 - minutesPlayed) : 0
+  const playerEntryMinute = entryMinute
   const playerGoalIndexes = new Set(shuffledIndexes(teamGoals).slice(0, playerGoals))
   const assistIndexes = new Set(shuffledIndexes(teamGoals).filter(index => !playerGoalIndexes.has(index)).slice(0, playerAssists))
   for (let index = 0; index < teamGoals; index++) {
@@ -130,6 +147,9 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
       detail: assist ? 'Голевая передача: ' + assist + '.' : 'Атака завершилась точным ударом.'
     })
   }
+  if(yellowCard)drafts.push({minute:Math.round(randomBetween(startsMatch?8:playerEntryMinute+1,Math.max(startsMatch?9:playerEntryMinute+2,minutesPlayed))),type:'yellow-card',team:'player',title:'Жёлтая карточка: '+input.playerName,detail:'Предупреждение за грубое нарушение. До автоматической дисквалификации осталось '+(3-nextYellowCards)+' предупреждения.'})
+  if(redCard)drafts.push({minute:redCardMinute,type:'red-card',team:'player',title:'Удаление: '+input.playerName,detail:'Прямая красная карточка. Игрок пропустит следующие два матча.'})
+  if(injury)drafts.push({minute:injuryMinute,type:'injury',team:'player',title:'Травма: '+input.playerName,detail:'Игрок получил повреждение и пропустит '+injuryWeeks+' '+(injuryWeeks===1?'неделю':injuryWeeks<5?'недели':'недель')+'.'})
   if(chemistryMoment)drafts.push(chemistryMoment)
   for (let index = 0; index < opponentGoals; index++) {
     drafts.push({
@@ -214,6 +234,9 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
     rating,
     playerGoals,
     playerAssists,
-    timeline
+    timeline,
+    injuryWeeks,
+    suspensionMatches,
+    yellowCards:nextYellowCards
   }
 }
