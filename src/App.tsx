@@ -18,7 +18,6 @@ import { createMatchNews } from './game-engine/media/newsFeed'
 import { createFootballWorld, getLeagueClub, getPlayerLeagueFixture, resolveLeagueClubId, simulateLeagueRound } from './game-engine/world/rplLeague'
 import { attachCareerPlayer, getSquadStrength, syncCareerPlayer } from './game-engine/world/rosterEngine'
 import { assignPlayerToSelection, moveBenchPriority, normalizeTeamSelection } from './game-engine/world/teamSelection'
-import { getBenchDepthImpact } from './game-engine/world/substitutions'
 import { FORMATIONS, type FormationId } from './domain/world/tactics'
 
 type Tab = 'overview' | 'player' | 'club' | 'league' | 'calendar' | 'training' | 'social' | 'press' | 'news'
