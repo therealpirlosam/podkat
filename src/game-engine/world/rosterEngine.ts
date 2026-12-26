@@ -13,25 +13,26 @@ export function createClubRoster(club:LeagueClub):ClubPlayer[]{
   const age=18+Math.floor(random()*17)
   const overall=clamp(Math.round(club.strength+(random()-.5)*20+(position==='Вратарь'?-1:0)),52,88)
   const potential=clamp(Math.max(overall,overall+(age<=21?8:age<=24?4:age<=28?1:-2)+Math.floor(random()*13)),overall,94)
-  return {id:club.id+'-p'+String(index+1).padStart(2,'0'),clubId:club.id,firstName:FIRST_NAMES[Math.floor(random()*FIRST_NAMES.length)],lastName:LAST_NAMES[Math.floor(random()*LAST_NAMES.length)],age,position,overall,potential,form:55+Math.floor(random()*31),fitness:78+Math.floor(random()*23),appearances:0,goals:0,assists:0,developmentProgress:0,injuryWeeks:0,squadLevel:'Основной состав',isCareerPlayer:false}
+  return {id:club.id+'-p'+String(index+1).padStart(2,'0'),clubId:club.id,firstName:FIRST_NAMES[Math.floor(random()*FIRST_NAMES.length)],lastName:LAST_NAMES[Math.floor(random()*LAST_NAMES.length)],age,position,overall,potential,form:55+Math.floor(random()*31),fitness:78+Math.floor(random()*23),appearances:0,goals:0,assists:0,developmentProgress:0,injuryWeeks:0,suspensionMatches:0,yellowCards:0,squadLevel:'Основной состав',isCareerPlayer:false}
  })
 }
 export function createClubRosters(clubs:LeagueClub[]):Record<string,ClubPlayer[]>{
  return Object.fromEntries(clubs.map(club=>[club.id,createClubRoster(club)]))
 }
-export function attachCareerPlayer(world:FootballWorld,clubName:string,player:{firstName:string;lastName:string;age:number;position:string;overall:number;potential:number;form:number;fatigue:number;appearances:number;goals:number;assists:number;squadLevel:string}):FootballWorld{
+export function attachCareerPlayer(world:FootballWorld,clubName:string,player:{firstName:string;lastName:string;age:number;position:string;overall:number;potential:number;form:number;fatigue:number;appearances:number;goals:number;assists:number;squadLevel:string;injuryWeeks?:number;suspensionMatches?:number;yellowCards?:number}):FootballWorld{
  const club=world.clubs.find(item=>item.name.toLocaleLowerCase('ru-RU')===clubName.trim().toLocaleLowerCase('ru-RU'))??world.clubs.find(item=>item.id===({ 'Динамо':'dynamo-moscow','ЦСКА':'cska','Динамо (Махачкала)':'dynamo-makhachkala' } as Record<string,string>)[clubName])
  if(!club)throw new Error('Не удалось прикрепить игрока к клубу '+clubName)
  const roster=world.rosters?.[club.id]??createClubRoster(club)
  const existing=roster.filter(item=>!item.isCareerPlayer)
- const careerPlayer:ClubPlayer={id:'career-player-'+club.id,clubId:club.id,firstName:player.firstName,lastName:player.lastName,age:player.age,position:player.position==='Вратарь'?'Вратарь':['Центральный защитник','Левый защитник','Правый защитник'].includes(player.position)?'Защитник':['Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник'].includes(player.position)?'Полузащитник':'Нападающий',overall:player.overall,potential:player.potential,form:player.form,fitness:clamp(100-player.fatigue,0,100),appearances:player.appearances,goals:player.goals,assists:player.assists,developmentProgress:0,injuryWeeks:0,squadLevel:player.squadLevel as ClubPlayer['squadLevel'],isCareerPlayer:true}
+ const previousCareerPlayer=roster.find(item=>item.isCareerPlayer)
+ const careerPlayer:ClubPlayer={id:'career-player-'+club.id,clubId:club.id,firstName:player.firstName,lastName:player.lastName,age:player.age,position:player.position==='Вратарь'?'Вратарь':['Центральный защитник','Левый защитник','Правый защитник'].includes(player.position)?'Защитник':['Опорный полузащитник','Центральный полузащитник','Атакующий полузащитник'].includes(player.position)?'Полузащитник':'Нападающий',overall:player.overall,potential:player.potential,form:player.form,fitness:clamp(100-player.fatigue,0,100),appearances:player.appearances,goals:player.goals,assists:player.assists,developmentProgress:previousCareerPlayer?.developmentProgress??0,injuryWeeks:player.injuryWeeks??previousCareerPlayer?.injuryWeeks??0,suspensionMatches:player.suspensionMatches??previousCareerPlayer?.suspensionMatches??0,yellowCards:player.yellowCards??previousCareerPlayer?.yellowCards??0,squadLevel:player.squadLevel as ClubPlayer['squadLevel'],isCareerPlayer:true}
  return {...world,rosters:{...world.rosters,[club.id]:[...existing,careerPlayer]}}
 }
 export function getSquadStrength(roster:ClubPlayer[]):number{
- const available=roster.filter(player=>player.squadLevel==='Основной состав'&&player.injuryWeeks===0)
+ const available=roster.filter(player=>player.squadLevel==='Основной состав'&&player.injuryWeeks===0&&player.suspensionMatches===0)
  const pick=(position:SquadPosition,count:number)=>available.filter(player=>player.position===position).sort((a,b)=>b.overall-a.overall).slice(0,count)
  const lineup=[...pick('Вратарь',1),...pick('Защитник',4),...pick('Полузащитник',3),...pick('Нападающий',3)]
- if(lineup.length<11)return roster.filter(player=>!player.isCareerPlayer).sort((a,b)=>b.overall-a.overall).slice(0,11).reduce((sum,p)=>sum+p.overall,0)/Math.max(1,Math.min(11,roster.length))
+ if(lineup.length<11){const fallback=available.sort((a,b)=>b.overall-a.overall).slice(0,11);return fallback.reduce((sum,p)=>sum+p.overall,0)/Math.max(1,fallback.length)}
  const average=lineup.reduce((sum,player)=>sum+player.overall,0)/11
  const form=lineup.reduce((sum,player)=>sum+player.form,0)/11
  const fitness=lineup.reduce((sum,player)=>sum+player.fitness,0)/11
@@ -56,7 +57,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   const isHome=fixture?.homeClubId===club.id
   const won=fixture?((isHome?fixture.homeScore!:fixture.awayScore!)>(isHome?fixture.awayScore!:fixture.homeScore!)):false
   const drew=fixture?fixture.homeScore===fixture.awayScore:false
-  const startingPlayers=fixture?roster.filter(p=>p.squadLevel==='Основной состав'&&p.injuryWeeks===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
+  const startingPlayers=fixture?roster.filter(p=>p.squadLevel==='Основной состав'&&p.injuryWeeks===0&&p.suspensionMatches===0).sort((a,b)=>b.overall-a.overall).reduce<ClubPlayer[]>((picked,p)=>{
    const limit:Record<SquadPosition,number>={'Вратарь':1,'Защитник':4,'Полузащитник':3,'Нападающий':3}
    if(picked.filter(x=>x.position===p.position).length<limit[p.position])picked.push(p)
    return picked
@@ -75,6 +76,16 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
   }
   next[club.id]=roster.map(player=>{
    const random=randomFor(hash(player.id+'-'+world.season+'-'+world.currentRound))
+   const isCareerPlayer=player.isCareerPlayer
+   const sufferedInjury=!isCareerPlayer&&starter&&random()<0.022
+   const receivedRedCard=!isCareerPlayer&&starter&&random()<0.008
+   const receivedYellowCard=!isCareerPlayer&&starter&&!receivedRedCard&&random()<(player.position==='Защитник'?0.19:player.position==='Полузащитник'?0.14:0.08)
+   const yellowTotal=player.yellowCards+(receivedYellowCard?1:0)
+   const yellowBan=yellowTotal>=4
+   const newSuspension=receivedRedCard?2:yellowBan?1:0
+   const nextYellowCards=receivedRedCard||yellowBan?0:yellowTotal
+   const nextInjuryWeeks=sufferedInjury?1+Math.floor(random()*3):Math.max(0,player.injuryWeeks-(fixture?1:0))
+   const nextSuspensionMatches=newSuspension||Math.max(0,player.suspensionMatches-(fixture?1:0))
    let overall=player.overall
    let progress=player.developmentProgress
    const ageFactor=player.age<=21?3:player.age<=24?2:player.age<=28?1:player.age>=32?-2:0
@@ -85,7 +96,7 @@ export function developClubRosters(world:FootballWorld,playedFixtures:FootballWo
    const resultForm=fixture?(won?2:drew?0:-2):0
    const form=clamp(Math.round(player.form+(starter?resultForm:0)+(random()-.5)*2),25,100)
    const fitness=clamp(player.fitness+(starter?-1:fixture?3:2),35,100)
-   return {...player,overall,developmentProgress:progress,form,fitness,appearances:player.appearances+(starter?1:0),goals:player.goals+(goalCounts.get(player.id)??0),assists:player.assists+(assistCounts.get(player.id)??0),injuryWeeks:Math.max(0,player.injuryWeeks-(fixture?1:0))}
+   return {...player,overall,developmentProgress:progress,form,fitness,appearances:player.appearances+(starter?1:0),goals:player.goals+(goalCounts.get(player.id)??0),assists:player.assists+(assistCounts.get(player.id)??0),injuryWeeks:nextInjuryWeeks,suspensionMatches:nextSuspensionMatches,yellowCards:nextYellowCards}
   })
  }
  return next
