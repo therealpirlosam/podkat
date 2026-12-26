@@ -26,6 +26,7 @@ export type MatchSimulationInput = {
   injuryWeeks?:number
   suspensionMatches?:number
   yellowCards?:number
+  selectionRole?:'starter'|'bench'|'reserve'
 }
 
 const opponentsByTier = [
@@ -83,9 +84,9 @@ export function simulateMatch(input: MatchSimulationInput): SimulatedMatch {
   const unavailable=(input.injuryWeeks??0)>0||(input.suspensionMatches??0)>0
   const starterChance = clamp(0.5 + (input.ovr - 55) * 0.02 + (input.form - 60) * 0.004 + (input.coachTrust - 50) * 0.012 + (squadTier === 0 ? -0.06 : squadTier * 0.025) - input.fatigue * 0.003 + chemistry.selectionDelta, 0.12, 0.94)
   const competitionAdjustment = ((input.competitionRank ?? 2) - 2) * -0.035
-  const played = !unavailable && Math.random() < clamp(starterChance + competitionAdjustment, 0.15, 0.96)
+  const played = !unavailable && (input.selectionRole==='starter'?true:input.selectionRole==='bench'?Math.random()<clamp(0.35+input.coachTrust*.004-input.fatigue*.002,0.2,0.78):input.selectionRole==='reserve'?false:Math.random()<clamp(starterChance+competitionAdjustment,0.15,0.96))
   const starterRoleChance = clamp(0.18 + input.coachTrust * 0.008 + (input.ovr - 55) * 0.012 - input.fatigue * 0.002, 0.08, 0.92)
-  const startsMatch = played && Math.random() < clamp(starterRoleChance + competitionAdjustment * 1.4, 0.1, 0.95)
+  const startsMatch = played && (input.selectionRole==='starter'?true:input.selectionRole==='bench'?false:Math.random()<clamp(starterRoleChance+competitionAdjustment*1.4,0.1,0.95))
   const fatigueMinutesPenalty = Math.min(18, Math.round(input.fatigue * 0.16))
   let minutesPlayed = !played ? 0 : Math.max(8, Math.round((startsMatch ? randomBetween(55, 90) : randomBetween(12, 38)) - fatigueMinutesPenalty))
   const redCard=played&&Math.random()<0.008
