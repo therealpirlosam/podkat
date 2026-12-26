@@ -11,7 +11,7 @@ export type LifeEvent = { id:string; week:number; category:LifeRelationship; tit
 export type LifeEventHistoryItem = { id:string; week:number; title:string; choiceId?:string; choiceLabel:string; outcome:string }
 export type LifeState = { familyBond:number; friendship:number; teamChemistry:number; recentEventIds:string[]; eventCooldowns:Record<string,number>; lastEventWeek:number; pendingEvent:LifeEvent|null; history:LifeEventHistoryItem[] }
 export type RatingHistoryItem = { week:number; from:number|null; to:number; change:number; reason:string }
-export type TrainingChoice = { id:string; label:string; description:string; progressMultiplier:number; fatigueDelta:number; trustDelta:number; moraleDelta:number }
+export type TrainingChoice = { id:string; label:string; description:string; progressMultiplier:number; fatigueDelta:number; trustDelta:number; moraleDelta:number; teamChemistryDelta?:number }
 export type TrainingSituation = { id:string; title:string; description:string; choices:TrainingChoice[] }
 export type TrainingPlan = {
   week:number
@@ -21,7 +21,7 @@ export type TrainingPlan = {
   intensity:1|2|3
   targetSkills:string[]
 }
-export type TrainingOutcome = { description:string; progressAdded:number; skillsImproved:string[]; fatigueChange:number }
+export type TrainingOutcome = { description:string; progressAdded:number; skillsImproved:string[]; fatigueChange:number; teamChemistryChange?:number }
 export type WeeklyTrainingState = { plan:TrainingPlan; situation:TrainingSituation|null; completed:boolean; choiceId:string|null; outcome:TrainingOutcome|null }
 
 /** Runtime career shape. New fields are migrated from older local saves. */
