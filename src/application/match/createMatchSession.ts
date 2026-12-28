@@ -91,10 +91,15 @@ function createTeamSnapshot(
       )
       const roll = random()
       if (roll < selectionChance * starterChance && starting.length > 0) {
-        const replaceIndex = starting.reduce((weakest, item, index) =>
-          item.position === 'Вратарь' ? weakest :
-            (starting[weakest]?.overall ?? 101) > item.overall ? index : weakest, 0)
-        starting = starting.filter((_, index) => index !== replaceIndex)
+        const samePosition = starting.map((item, index) => ({ item, index }))
+          .filter(entry => entry.item.position === player.position && entry.item.position !== 'Вратарь')
+        const candidates = samePosition.length
+          ? samePosition
+          : starting.map((item, index) => ({ item, index })).filter(entry => entry.item.position !== 'Вратарь')
+        const replaceIndex = candidates.reduce((weakest, entry) =>
+          candidates[weakest].item.overall > entry.item.overall ? candidates.indexOf(entry) : weakest, 0)
+        const outgoingId = candidates[replaceIndex]?.item.id
+        if (outgoingId) starting = starting.filter(item => item.id !== outgoingId)
         starting.push(player)
       } else if (roll < selectionChance) {
         bench = [...bench.filter(item => item.id !== player.id), player].slice(-7)
