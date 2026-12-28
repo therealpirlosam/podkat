@@ -96,11 +96,13 @@ function applyCoachDecisions(
   const maximumForWindow = minute === 45 ? 2 : minute === 60 ? 2 : 1
   const remaining = Math.max(0, 5 - next.substitutionsUsed)
   const substitutionCount = Math.min(maximumForWindow, remaining)
+  const introducedThisWindow = new Set<string>()
 
   for (let index = 0; index < substitutionCount; index++) {
     const candidates = next.onPitch
       .map(player => ({ player }))
       .filter(({ player }) =>
+        !introducedThisWindow.has(player.id) &&
         !player.redCard &&
         !player.injured &&
         positionGroup(player.position) !== 'goalkeeper' &&
@@ -135,6 +137,7 @@ function applyCoachDecisions(
     next.onPitch = next.onPitch.filter(player => player.id !== outgoing.id)
     next.bench = next.bench.filter(player => player.id !== incoming.id)
     next.onPitch.push(incoming)
+    introducedThisWindow.add(incoming.id)
     next.bench.push(outgoing)
     next.substitutionsUsed += 1
     const reason = outgoing.yellowCards > 0
