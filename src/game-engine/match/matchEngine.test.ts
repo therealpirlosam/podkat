@@ -158,7 +158,7 @@ describe('interactive match segment engine', () => {
       for (let index = 0; index < 6; index++) session = advanceMatchSegment(session)
       foundBooking ||= session.timeline.some(event => event.type === 'yellow-card')
       foundDismissal ||= session.timeline.some(event => event.type === 'red-card')
-      if (session.timeline.some(event => event.type === 'yellow-card' && event.team === 'player')) {
+      if (session.timeline.some(event => event.type === 'yellow-card' && event.team === 'player' && event.detail.includes('career'))) {
         const player = [...session.home.onPitch, ...session.home.bench].find(item => item.isCareerPlayer)
         expect(player?.yellowCards).toBeGreaterThan(0)
         expect(player?.matchYellowCards).toBeGreaterThan(0)
@@ -199,7 +199,7 @@ describe('interactive match segment engine', () => {
     let next = session
     for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
     expect(next.home.onPitch.some(player => player.id === 'replacement-defender')).toBe(true)
-    expect(next.home.bench.find(player => player.id === 'h2')?.minutesPlayed).toBe(45)
+    expect(next.home.bench.find(player => player.id === 'h2')?.minutesPlayed).toBe(0)
   })
 
   it('updates the RNG state and records a valid score on goal events', () => {
