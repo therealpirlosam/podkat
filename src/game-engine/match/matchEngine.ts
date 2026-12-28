@@ -79,6 +79,7 @@ function applyCoachDecisions(
   side: 'home' | 'away',
   minute: number,
   scoreDifference: number,
+  eventTeam: 'player' | 'opponent',
   sessionId: string,
   score: string,
 ): { team: MatchTeamSnapshot; events: MatchTimelineEvent[] } {
@@ -100,7 +101,6 @@ function applyCoachDecisions(
     const candidates = next.onPitch
       .map((player, playerIndex) => ({ player, playerIndex }))
       .filter(({ player }) =>
-        !player.isCareerPlayer &&
         !player.redCard &&
         !player.injured &&
         positionGroup(player.position) !== 'goalkeeper' &&
@@ -150,7 +150,7 @@ function applyCoachDecisions(
       id: sessionId + '-sub-' + minute + '-' + side + '-' + index,
       minute,
       type: 'substitution',
-      team: side === 'home' ? 'player' : 'opponent',
+      team: eventTeam,
       title: 'Замена: ' + incoming.name,
       detail: incoming.name + ' выходит вместо ' + outgoing.name + '. Причина: ' + reason + '.',
       score,
@@ -172,7 +172,7 @@ function applyCoachDecisions(
       id: sessionId + '-tactic-' + minute + '-' + side,
       minute,
       type: 'tactical-change',
-      team: side === 'home' ? 'player' : 'opponent',
+      team: eventTeam,
       title: 'Тренер меняет тактику',
       detail: 'Установка изменена: ' + labels[previous] + ' → ' + labels[nextApproach] + '.',
       score,
@@ -331,10 +331,10 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
   const updatedHome = updateParticipants(home)
   const updatedAway = updateParticipants(away)
   const homeCoach = applyCoachDecisions(
-    updatedHome, 'home', minuteEnd, scores.home - scores.away, session.id, eventScore(scores.home, scores.away),
+    updatedHome, 'home', minuteEnd, scores.home - scores.away, session.homeIsPlayer ? 'player' : 'opponent', session.id, eventScore(scores.home, scores.away),
   )
   const awayCoach = applyCoachDecisions(
-    updatedAway, 'away', minuteEnd, scores.away - scores.home, session.id, eventScore(scores.home, scores.away),
+    updatedAway, 'away', minuteEnd, scores.away - scores.home, session.homeIsPlayer ? 'opponent' : 'player', session.id, eventScore(scores.home, scores.away),
   )
   const coachEvents = [...homeCoach.events, ...awayCoach.events]
   const nextSession: MatchSession = {
