@@ -358,6 +358,7 @@ export function resolveMatchEpisode(session: MatchSession, choiceId: string): Ma
   const player = players[pi]
   const score = {home:session.homeScore,away:session.awayScore}
   let type: 'player-decision'|'goal'|'save'|'chance' = 'player-decision'
+  let eventTeam: 'player'|'opponent' = 'player'
   let title = success ? 'Удачное действие' : 'Потеря мяча'
   let detail = ''
   let ratingDelta = success ? 0.28 : -0.18
@@ -374,7 +375,7 @@ export function resolveMatchEpisode(session: MatchSession, choiceId: string): Ma
     if (success) {title=option.action==='claim'?'Уверенная игра на выходе':'СЕЙВ! Ты спас команду';detail=option.action==='claim'?'Ты прочитал подачу и забрал мяч.':'Ты выбрал правильную позицию и отразил опасный удар.';type='save';ratingDelta=0.42}
     else {
       const g=nextRandom(random.state);random.state=g.state
-      if(g.value<0.24){if(session.homeIsPlayer)score.away++;else score.home++;title='ГОЛ СОПЕРНИКА';detail='Соперник воспользовался моментом. Ты не смог остановить удар.';type='goal';ratingDelta=-0.55}
+      if(g.value<0.24){if(session.homeIsPlayer)score.away++;else score.home++;eventTeam='opponent';title='ГОЛ СОПЕРНИКА';detail='Соперник воспользовался моментом. Ты не смог остановить удар.';type='goal';ratingDelta=-0.55}
       else{title='Опасность устранена не полностью';detail='Тебе не удалось чисто сыграть, но партнёры помогли избежать гола.';type='chance';ratingDelta=-0.3}
     }
   } else if (['tackle','intercept','cover'].includes(option.action)) {
@@ -388,7 +389,7 @@ export function resolveMatchEpisode(session: MatchSession, choiceId: string): Ma
   const cost=option.risk==='high'?1.8:option.risk==='medium'?1.1:0.6
   players[pi]={...players[pi],fitness:Math.max(0,Math.round((players[pi].fitness-cost)*10)/10)}
   const nextPlayerTeam={...playerTeam,onPitch:players}
-  const event={id:episode.id+'-resolved',minute:episode.minute,type,team:'player' as const,title,detail:'Твой выбор: '+option.label+'. '+detail,score:score.home+':'+score.away}
+  const event={id:episode.id+'-resolved',minute:episode.minute,type,team:eventTeam,title,detail:'Твой выбор: '+option.label+'. '+detail,score:score.home+':'+score.away}
   return {...session,home:session.homeIsPlayer?nextPlayerTeam:opponentTeam,away:session.homeIsPlayer?opponentTeam:nextPlayerTeam,homeScore:score.home,awayScore:score.away,pendingEpisode:null,playerEpisodesResolved:(session.playerEpisodesResolved ?? 0)+1,timeline:[...session.timeline,event].sort((a,b)=>a.minute-b.minute||a.id.localeCompare(b.id)),randomState:random.state,playerRatingTotal:session.playerRatingTotal+ratingDelta}
 }
 
