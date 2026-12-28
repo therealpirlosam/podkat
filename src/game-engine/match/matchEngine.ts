@@ -112,9 +112,19 @@ function createTeamEvents(
 
   const scorerRoll = nextRandom(random.state)
   random.state = scorerRoll.state
-  const scorer = team.onPitch.length
-    ? team.onPitch[Math.floor(scorerRoll.value * team.onPitch.length)]
-    : null
+  const scorerWeight = (player: MatchTeamSnapshot['onPitch'][number]) => {
+    const position = player.position.toLocaleLowerCase('ru-RU')
+    if (position.includes('нападающий') || position.includes('вингер')) return 4.5
+    if (position.includes('полузащитник')) return 2.2
+    if (position.includes('защитник')) return 0.35
+    return 0.01
+  }
+  const totalScorerWeight = team.onPitch.reduce((sum, player) => sum + scorerWeight(player), 0)
+  let scorerRollValue = scorerRoll.value * totalScorerWeight
+  const scorer = team.onPitch.find(player => {
+    scorerRollValue -= scorerWeight(player)
+    return scorerRollValue < 0
+  }) ?? team.onPitch[team.onPitch.length - 1] ?? null
   if (side === 'home') scores.home += 1
   else scores.away += 1
   if (scorer) {
