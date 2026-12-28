@@ -55,8 +55,8 @@ function nextMinute(session: MatchSession): MatchSession['nextDecisionMinute'] {
 function positionGroup(position: string): 'goalkeeper' | 'defender' | 'midfielder' | 'forward' | 'other' {
   const value = position.toLocaleLowerCase('ru-RU')
   if (value.includes('вратар')) return 'goalkeeper'
-  if (value.includes('защит')) return 'defender'
   if (value.includes('полузащит')) return 'midfielder'
+  if (value.includes('защит')) return 'defender'
   if (value.includes('напада') || value.includes('вингер') || value.includes('форвард')) return 'forward'
   return 'other'
 }
