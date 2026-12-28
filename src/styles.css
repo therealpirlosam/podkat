@@ -513,3 +513,32 @@
  .live-match-actions button{width:100%}
  .mobile-nav{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 }
+
+
+/* Career attention center and section badges */
+.nav-link{position:relative;padding-right:34px}
+.nav-badge{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#c7a45d;color:#17120a;font-size:9px;font-style:normal;font-weight:950;line-height:1;font-variant-numeric:tabular-nums}
+.nav-link>.nav-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+.attention-center{width:100%;max-width:1250px;margin:14px auto 0;padding:13px 15px;background:linear-gradient(110deg,#211b13,#171411);border:1px solid #80663c;border-radius:7px}
+.attention-center-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.attention-center-head>b{font-size:8px;font-weight:950;letter-spacing:.14em;color:#d9bd7a}
+.attention-center-head>span{font-size:7px;font-weight:900;letter-spacing:.1em;color:#a89d8b}
+.attention-center-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px}
+.attention-center-list>button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px 11px;border:1px solid #ffffff12;border-radius:5px;background:#ffffff06;color:#eee3cf;text-align:left}
+.attention-center-list>button:hover{border-color:#c7a45d;background:#c7a45d0d}
+.attention-center-list>button>span{display:grid;gap:4px;min-width:0}
+.attention-center-list>button>span>b{font-size:9px;color:#e8d6ad}
+.attention-center-list>button>span>small{font-size:8px;line-height:1.45;color:#a49b8d;overflow-wrap:anywhere}
+.attention-center-list>button>strong{flex:0 0 auto;font-size:7px;color:#d9bd7a;letter-spacing:.04em}
+.mobile-nav button{position:relative}
+.mobile-nav .nav-badge{position:absolute;top:5px;left:calc(50% + 7px);min-width:14px;height:14px;padding:0 3px;font-size:8px}
+@media(max-width:760px){
+ .attention-center{margin-top:10px;padding:10px}
+ .attention-center-head{margin-bottom:7px}
+ .attention-center-list{grid-template-columns:1fr}
+ .attention-center-list>button{padding:9px}
+ .attention-center-list>button>span>b{font-size:8px}
+ .attention-center-list>button>span>small{font-size:7px}
+ .attention-center-list>button>strong{font-size:6px}
+ .mobile-nav .nav-badge{top:3px}
+}
