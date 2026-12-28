@@ -18,7 +18,7 @@ function createSession(seed = 123456): MatchSession {
     homeScore: 0, awayScore: 0, currentMinute: 0, segmentIndex: 0,
     nextDecisionMinute: 45, status: 'in-progress', timeline: [],
     careerPlayerId: 'career', playerRatingTotal: 0, playerRatingSamples: 0,
-    randomSeed: seed, randomState: seed,
+    randomSeed: seed, randomState: seed, playerEpisodesResolved: 2,
   }
 }
 
@@ -209,6 +209,7 @@ describe('interactive match segment engine', () => {
     let found = false
     for (let seed = 1; seed <= 500 && !found; seed++) {
       let session = createSession(seed)
+      session.playerEpisodesResolved = 0
       session.home.onPitch[0].position = 'Нападающий'
       session = advanceMatchSegment(session)
       if (session.pendingEpisode) {
@@ -223,6 +224,7 @@ describe('interactive match segment engine', () => {
 
   it('resolves a chosen episode once and records its effect in the match timeline', () => {
     let session = createSession(1)
+    session.playerEpisodesResolved = 0
     session.home.onPitch[0].position = 'Нападающий'
     for (let index = 0; index < 5 && !session.pendingEpisode; index++) session = advanceMatchSegment(session)
     expect(session.pendingEpisode).toBeTruthy()
@@ -236,6 +238,7 @@ describe('interactive match segment engine', () => {
 
   it('does not create personal episodes after the career player leaves the pitch', () => {
     let session = createSession(42)
+    session.playerEpisodesResolved = 0
     const player = session.home.onPitch.find(item => item.isCareerPlayer)!
     session.home.onPitch = session.home.onPitch.filter(item => !item.isCareerPlayer)
     session.home.bench = [player]
@@ -245,6 +248,7 @@ describe('interactive match segment engine', () => {
 
   it('limits personal episodes to two per match', () => {
     let session = createSession(77)
+    session.playerEpisodesResolved = 0
     session.home.onPitch[0].position = 'Нападающий'
     let guard = 0
     while (session.currentMinute < 90 && guard++ < 12) {
