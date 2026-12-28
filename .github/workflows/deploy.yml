@@ -1,11 +1,9 @@
 name: Deploy Podkat to GitHub Pages
 
 on:
-  workflow_dispatch:
-  workflow_run:
-    workflows: ["Build Podkat"]
-    types: [completed]
+  push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +16,6 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,6 +28,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Run unit tests
+        run: npm test
       - name: Build
         run: npm run build
       - name: Configure GitHub Pages
