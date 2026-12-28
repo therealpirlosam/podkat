@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { MatchSession } from '../../domain/match/session'
 import { advanceMatchSegment } from './matchEngine'
 
-function createSession(): MatchSession {
+function createSession(seed = 123456): MatchSession {
   const player = (id: string, overall: number, isCareerPlayer = false) => ({
     id, name: id, position: 'Полузащитник', overall, fitness: 100,
     isCareerPlayer, yellowCards: 0, redCard: false, injured: false,
@@ -16,7 +16,7 @@ function createSession(): MatchSession {
     homeScore: 0, awayScore: 0, currentMinute: 0, segmentIndex: 0,
     nextDecisionMinute: 45, status: 'in-progress', timeline: [],
     careerPlayerId: 'career', playerRatingTotal: 0, playerRatingSamples: 0,
-    randomSeed: 123456, randomState: 123456,
+    randomSeed: seed, randomState: seed,
   }
 }
 
@@ -43,8 +43,8 @@ describe('interactive match segment engine', () => {
     expect(session.status).toBe('completed')
     expect(session.timeline.some(event => event.id === 'fixture-1-halftime')).toBe(true)
     expect(session.timeline.some(event => event.id === 'fixture-1-fulltime')).toBe(true)
-    expect(session.home.onPitch.every(player => player.minutesPlayed === 90)).toBe(true)
-    expect(session.away.onPitch.every(player => player.minutesPlayed === 90)).toBe(true)
+    expect([...session.home.onPitch, ...session.home.bench, ...session.away.onPitch, ...session.away.bench].every(player => player.minutesPlayed <= 90)).toBe(true)
+    expect([...session.home.onPitch, ...session.away.onPitch].every(player => player.injured || player.minutesPlayed === 90)).toBe(true)
   })
 
   it('keeps the completed session unchanged when advanced again', () => {
@@ -148,6 +148,58 @@ describe('interactive match segment engine', () => {
     expect(next.home.substitutionWindowsUsed).toEqual([45, 60, 75])
     expect(next.timeline.filter(event => event.type === 'substitution' && event.team === 'player')).toHaveLength(5)
     expect(next.home.onPitch.some(player => player.isCareerPlayer)).toBe(true)
+  })
+
+  it('generates deterministic bookings and dismissals and persists player card state', () => {
+    let foundBooking = false
+    let foundDismissal = false
+    for (let seed = 1; seed <= 1200 && (!foundBooking || !foundDismissal); seed++) {
+      let session = createSession(seed)
+      for (let index = 0; index < 6; index++) session = advanceMatchSegment(session)
+      foundBooking ||= session.timeline.some(event => event.type === 'yellow-card')
+      foundDismissal ||= session.timeline.some(event => event.type === 'red-card')
+      if (session.timeline.some(event => event.type === 'yellow-card' && event.team === 'player')) {
+        const player = [...session.home.onPitch, ...session.home.bench].find(item => item.isCareerPlayer)
+        expect(player?.yellowCards).toBeGreaterThan(0)
+        expect(player?.matchYellowCards).toBeGreaterThan(0)
+      }
+    }
+    expect(foundBooking).toBe(true)
+    expect(foundDismissal).toBe(true)
+  })
+
+  it('creates injuries with a recovery estimate and prevents injured players from accumulating minutes', () => {
+    let foundInjury = false
+    for (let seed = 1; seed <= 1000 && !foundInjury; seed++) {
+      let session = createSession(seed)
+      for (let index = 0; index < 6; index++) session = advanceMatchSegment(session)
+      const injury = session.timeline.find(event => event.type === 'injury')
+      if (injury) {
+        foundInjury = true
+        expect(injury.detail).toMatch(/восстановления/)
+        const participants = [...session.home.onPitch, ...session.home.bench, ...session.away.onPitch, ...session.away.bench]
+        const injured = participants.find(player => player.injured)
+        expect(injured?.injuryWeeks).toBeGreaterThanOrEqual(1)
+        expect(injured?.injuryWeeks).toBeLessThanOrEqual(4)
+      }
+    }
+    expect(foundInjury).toBe(true)
+  })
+
+  it('forces the coach to replace an injured outfield player at the next window', () => {
+    const session = createSession()
+    session.home.onPitch[1].position = 'Защитник'
+    session.home.onPitch[1].injured = true
+    session.home.onPitch[1].injuryWeeks = 2
+    session.home.bench = [{
+      id: 'replacement-defender', name: 'Замена', position: 'Защитник',
+      overall: 70, fitness: 95, isCareerPlayer: false, yellowCards: 0,
+      redCard: false, injured: false, minutesPlayed: 0, goals: 0, assists: 0,
+    }]
+    let next = session
+    for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
+    expect(next.home.onPitch.some(player => player.id === 'replacement-defender')).toBe(true)
+    expect(next.home.bench.find(player => player.id === 'h2')?.minutesPlayed).toBe(45)
   })
 
   it('updates the RNG state and records a valid score on goal events', () => {
