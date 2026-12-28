@@ -170,7 +170,7 @@ function App(){
  }
  const reset=()=>{if(window.confirm('Удалить текущую карьеру и перейти к созданию новой?')){clearCareer(localStorage);setCareer(null);setTab('overview')}}
  const nav:[Tab,string,string][]=[['overview','⌂','Главная'],['player','◉','Футболист'],['club','⚑','Мой клуб'],['league','▤','Лига'],['calendar','▦','Календарь'],['training','↗','Тренировки'],['social','◎','Соцсети'],['press','▤','Пресса'],['news','▥','Новости'],...(career?.activeMatchSession?[['match','⚽','Матч'] as [Tab,string,string]]:[])]
- const attentionNotifications=getCareerNotifications(career)
+ const attentionNotifications=career?getCareerNotifications(career):[]
  const notificationCount=(section:Tab)=>attentionNotifications.filter(item=>item.section===section).length
  if(!career)return <CareerCreator onStartOver={()=>{}} onCreate={createFromDraft}/>
  return <main className="game-shell"><aside className="sidebar"><div className="game-logo"><span className="brand-symbol">П</span>ПОДКАТ<span className="lime">.</span></div><small className="side-label">КАРЬЕРА</small><nav>{nav.map(([key,icon,label])=><button key={key} className={tab===key?'nav-link active':'nav-link'} onClick={()=>setTab(key)}><span>{icon}</span>{label}{notificationCount(key)>0&&<em className="nav-badge">{notificationCount(key)}</em>}</button>)}</nav><div className="side-bottom"><div className="club-mini"><div className="crest">{career.club[0]}</div><div><b>{career.club}</b><small>{career.squad}</small></div></div><button className="reset" onClick={reset}>Новая карьера ↗</button><small className="version">PODKAT CAREER · ALPHA 0.1</small></div></aside>
