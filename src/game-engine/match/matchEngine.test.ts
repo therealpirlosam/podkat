@@ -67,6 +67,73 @@ describe('interactive match segment engine', () => {
     expect(afterBenchSegment.playerRatingSamples).toBe(0)
   })
 
+  it('replaces a tired player at halftime and records the coach decision', () => {
+    const session = createSession()
+    session.home.onPitch[1].position = 'Защитник'
+    session.home.onPitch[1].fitness = 48
+    session.home.bench = [{
+      id: 'fresh-defender', name: 'Свежий защитник', position: 'Защитник',
+      overall: 72, fitness: 96, isCareerPlayer: false, yellowCards: 0,
+      redCard: false, injured: false, minutesPlayed: 0, goals: 0, assists: 0,
+    }]
+    let next = session
+    for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
+    expect(next.home.substitutionsUsed).toBe(1)
+    expect(next.home.onPitch.some(player => player.id === 'fresh-defender')).toBe(true)
+    expect(next.home.bench.some(player => player.id === 'h2')).toBe(true)
+    expect(next.timeline.some(event => event.type === 'substitution' && event.minute === 45)).toBe(true)
+    expect(next.home.substitutionWindowsUsed).toContain(45)
+  })
+
+  it('changes the losing team to a higher-pressing approach at halftime', () => {
+    const session = createSession()
+    session.homeScore = 0
+    session.awayScore = 1
+    let next = session
+    for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
+    expect(next.home.approach).toBe('high-press')
+    expect(next.away.approach).toBe('counter-attack')
+    expect(next.timeline.filter(event => event.type === 'tactical-change')).toHaveLength(2)
+  })
+
+  it('limits automatic substitutions to five across three coach windows', () => {
+    const session = createSession()
+    session.home.onPitch = Array.from({ length: 6 }, (_, index) => ({
+      id: index === 0 ? 'career' : 'starter-' + index,
+      name: 'Игрок ' + index,
+      position: 'Полузащитник',
+      overall: 60 + index,
+      fitness: index === 0 ? 99 : 40,
+      isCareerPlayer: index === 0,
+      yellowCards: 0,
+      redCard: false,
+      injured: false,
+      minutesPlayed: 0,
+      goals: 0,
+      assists: 0,
+    }))
+    session.home.bench = Array.from({ length: 5 }, (_, index) => ({
+      id: 'bench-' + index,
+      name: 'Запасной ' + index,
+      position: 'Полузащитник',
+      overall: 70 + index,
+      fitness: 100,
+      isCareerPlayer: false,
+      yellowCards: 0,
+      redCard: false,
+      injured: false,
+      minutesPlayed: 0,
+      goals: 0,
+      assists: 0,
+    }))
+    let next = session
+    for (let index = 0; index < 5; index++) next = advanceMatchSegment(next)
+    expect(next.home.substitutionsUsed).toBe(5)
+    expect(next.home.substitutionWindowsUsed).toEqual([45, 60, 75])
+    expect(next.timeline.filter(event => event.type === 'substitution' && event.team === 'player')).toHaveLength(5)
+    expect(next.home.onPitch.some(player => player.isCareerPlayer)).toBe(true)
+  })
+
   it('updates the RNG state and records a valid score on goal events', () => {
     const session = createSession()
     const next = advanceMatchSegment(session)
