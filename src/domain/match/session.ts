@@ -20,6 +20,7 @@ export type MatchParticipantSnapshot = {
   redCard: boolean
   injured: boolean
   injuryWeeks?: number
+  substitutedOut?: boolean
   episodeSkills?: Record<string, number>
   episodeTraits?: string[]
   episodeForm?: number

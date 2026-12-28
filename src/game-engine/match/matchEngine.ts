@@ -106,7 +106,7 @@ function applyCoachDecisions(
         !player.redCard &&
         positionGroup(player.position) !== 'goalkeeper' &&
         next.bench.some(candidate =>
-          !candidate.redCard && !candidate.injured &&
+          !candidate.redCard && !candidate.injured && !candidate.substitutedOut &&
           positionGroup(candidate.position) === positionGroup(player.position),
         ),
       )
@@ -138,6 +138,7 @@ function applyCoachDecisions(
     next.bench = next.bench.filter(player => player.id !== incoming.id)
     next.onPitch.push(incoming)
     introducedThisWindow.add(incoming.id)
+    outgoing.substitutedOut = true
     next.bench.push(outgoing)
     next.substitutionsUsed += 1
     const reason = outgoing.yellowCards > 0

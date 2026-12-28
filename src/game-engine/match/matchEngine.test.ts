@@ -101,6 +101,8 @@ describe('interactive match segment engine', () => {
     expect(next.home.onPitch.some(player => player.isCareerPlayer)).toBe(false)
     expect(next.home.bench.some(player => player.isCareerPlayer)).toBe(true)
     expect(next.playerRatingSamples).toBe(3)
+    for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
+    expect(next.home.onPitch.some(player => player.isCareerPlayer)).toBe(false)
   })
 
   it('changes the losing team to a higher-pressing approach at halftime', () => {
@@ -241,6 +243,7 @@ describe('interactive match segment engine', () => {
     session.playerEpisodesResolved = 0
     const player = session.home.onPitch.find(item => item.isCareerPlayer)!
     session.home.onPitch = session.home.onPitch.filter(item => !item.isCareerPlayer)
+    player.substitutedOut = true
     session.home.bench = [player]
     for (let index = 0; index < 5; index++) session = advanceMatchSegment(session)
     expect(session.pendingEpisode).toBeFalsy()
