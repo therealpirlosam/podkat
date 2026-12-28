@@ -10,7 +10,9 @@ export type CareerNotification = {
   actionLabel: string
 }
 
-type NotificationCareer = Pick<Career, 'trained' | 'matchPlayed' | 'activeMatchSession' | 'weeklyTraining'> & {
+type NotificationCareer = Pick<Career, 'trained' | 'matchPlayed'> & {
+  activeMatchSession: Pick<NonNullable<Career['activeMatchSession']>, 'status'> | null
+  weeklyTraining: Pick<Career['weeklyTraining'], 'situation'>
   lifeState?: Pick<LifeState, 'pendingEvent' | 'pendingPressEvent'>
 }
 
