@@ -205,7 +205,7 @@ describe('interactive match segment engine', () => {
   })
 
 
-  it('creates position-specific personal episodes and waits for the player's decision', () => {
+  it("creates position-specific personal episodes and waits for the player's decision", () => {
     let found = false
     for (let seed = 1; seed <= 500 && !found; seed++) {
       let session = createSession(seed)
