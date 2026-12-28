@@ -122,9 +122,7 @@ export function createMatchSession(
   fixture: LeagueFixture,
 ): MatchSession {
   if (fixture.played) throw new Error('Этот матч уже завершён.')
-  const playerClubId = world.clubs.find(club => club.name === world.clubs.find(item => item.id === fixture.homeClubId)?.name)?.id
-  const careerClubId = world.clubs.find(club => (world.rosters[club.id] ?? []).some(player => player.isCareerPlayer))?.id
-  const actualCareerClubId = careerClubId ?? playerClubId
+  const actualCareerClubId = world.clubs.find(club => (world.rosters[club.id] ?? []).some(player => player.isCareerPlayer))?.id
   if (!actualCareerClubId || (fixture.homeClubId !== actualCareerClubId && fixture.awayClubId !== actualCareerClubId)) {
     throw new Error('Матч карьеры не совпадает с календарём клуба игрока.')
   }
@@ -135,10 +133,6 @@ export function createMatchSession(
   const home = createTeamSnapshot(world, fixture.homeClubId, homeIsPlayer ? career : undefined, homeIsPlayer, seed ^ 0x51f15e)
   const away = createTeamSnapshot(world, fixture.awayClubId, !homeIsPlayer ? career : undefined, !homeIsPlayer, seed ^ 0x2a91c3)
   const playerId = 'career-player-' + actualCareerClubId
-  const careerIsAvailable = (career.injuryWeeks ?? 0) <= 0 && (career.suspensionMatches ?? 0) <= 0
-  if (careerIsAvailable && ![...home.onPitch, ...home.bench, ...away.onPitch, ...away.bench].some(player => player.id === playerId)) {
-    // A player outside the coach's selected matchday squad remains an observer.
-  }
   return {
     id: sessionId,
     fixtureId: fixture.id,
