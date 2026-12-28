@@ -8,14 +8,15 @@ import { attachCareerPlayer } from '../../game-engine/world/rosterEngine'
 import { normalizeTeamSelection } from '../../game-engine/world/teamSelection'
 import { DEFAULT_FORMATION } from '../../domain/world/tactics'
 
-export const CAREER_STORAGE_KEY = 'podkat-career-v7'
-export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v6'
-export const SECOND_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v5'
-export const THIRD_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v4'
-export const FOURTH_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v3'
-export const FIFTH_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
+export const CAREER_STORAGE_KEY = 'podkat-career-v8'
+export const PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v7'
+export const SECOND_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v6'
+export const THIRD_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v5'
+export const FOURTH_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v4'
+export const FIFTH_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v3'
+export const SIXTH_PREVIOUS_CAREER_STORAGE_KEY = 'podkat-career-v2'
 export const LEGACY_CAREER_STORAGE_KEY = 'podkat-career-v1'
-export const CAREER_SCHEMA_VERSION = 7
+export const CAREER_SCHEMA_VERSION = 8
 
 type LegacyCareer = Partial<Career> & { position?:string; stats?:CareerStats; skills?:Record<string,number> }
 type MigrationDependencies = {
@@ -55,7 +56,7 @@ function normalizeCareer(old:LegacyCareer,deps:MigrationDependencies):Career|nul
  const teamSelections=Object.fromEntries(generatedWorld.clubs.map(club=>[club.id,normalizeTeamSelection(migratedRosters[club.id],baseWorld.teamSelections?.[club.id],baseWorld.teamSelections?.[club.id]?.formation??DEFAULT_FORMATION)]))
  const worldWithRosters={...generatedWorld,...baseWorld,rosters:migratedRosters,teamSelections}
  const world=attachCareerPlayer(worldWithRosters,old.club,{firstName:normalized.firstName,lastName:normalized.lastName,age:normalized.age,position:normalized.position,overall:normalized.ovr,potential:normalized.potential??72,form:normalized.form??65,fatigue,injuryWeeks,suspensionMatches,yellowCards,appearances:normalized.appearances??0,goals:normalized.goals??0,assists:normalized.assists??0,squadLevel:normalized.squad})
- return {...normalized,fatigue,injuryWeeks,suspensionMatches,yellowCards,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world}
+ return {...normalized,fatigue,injuryWeeks,suspensionMatches,yellowCards,skillProgress,weeklyTraining,ratingHistory,trainingSituationHistory,lifeState,world,activeMatchSession:old.activeMatchSession??null}
 }
 function decodeVersionedSave(value:unknown,version:number):Career|null{
  if(!isRecord(value)||value.schemaVersion!==version||!isRecord(value.career))return null
@@ -63,12 +64,12 @@ function decodeVersionedSave(value:unknown,version:number):Career|null{
  if(typeof career.firstName!=='string'||typeof career.lastName!=='string'||typeof career.club!=='string')return null
  return career
 }
-/** Loads v5, then migrates v4, v3, v2 or the original v1 save while retaining recovery backups. */
+/** Loads v8, then migrates v7 through v1 while retaining recovery backups. */
 export function loadCareer(storage:Storage,deps:MigrationDependencies):Career|null{
  let currentRaw:string|null
  try{currentRaw=storage.getItem(CAREER_STORAGE_KEY)}catch{return null}
  if(currentRaw){try{const current=decodeVersionedSave(JSON.parse(currentRaw) as unknown,CAREER_SCHEMA_VERSION);if(current)return normalizeCareer(current,deps)}catch{/* Try retained backups below. */}}
- for(const [key,version] of [[PREVIOUS_CAREER_STORAGE_KEY,6],[SECOND_PREVIOUS_CAREER_STORAGE_KEY,5],[THIRD_PREVIOUS_CAREER_STORAGE_KEY,4],[FOURTH_PREVIOUS_CAREER_STORAGE_KEY,3],[FIFTH_PREVIOUS_CAREER_STORAGE_KEY,2],[LEGACY_CAREER_STORAGE_KEY,1]] as const){
+ for(const [key,version] of [[PREVIOUS_CAREER_STORAGE_KEY,7],[SECOND_PREVIOUS_CAREER_STORAGE_KEY,6],[THIRD_PREVIOUS_CAREER_STORAGE_KEY,5],[FOURTH_PREVIOUS_CAREER_STORAGE_KEY,4],[FIFTH_PREVIOUS_CAREER_STORAGE_KEY,3],[SIXTH_PREVIOUS_CAREER_STORAGE_KEY,2],[LEGACY_CAREER_STORAGE_KEY,1]] as const){
   try{
    const raw=storage.getItem(key)
    if(!raw)continue
@@ -91,5 +92,6 @@ export function clearCareer(storage:Storage):void{
  storage.removeItem(THIRD_PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(FOURTH_PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(FIFTH_PREVIOUS_CAREER_STORAGE_KEY)
+ storage.removeItem(SIXTH_PREVIOUS_CAREER_STORAGE_KEY)
  storage.removeItem(LEGACY_CAREER_STORAGE_KEY)
 }
