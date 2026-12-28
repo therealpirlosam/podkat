@@ -41,5 +41,5 @@ export type Career = {
   ratingHistory:RatingHistoryItem[]; trainingSituationHistory:string[]; lifeState?:LifeState; world?:FootballWorld
   squad:string; week:number; age:number; stats:CareerStats; ovr:number; potential:number; form:number; morale:number
   coachTrust:number; appearances:number; goals:number; assists:number; events:EventItem[]
-  trained:boolean; matchPlayed:boolean; lastMatch?:SimulatedMatch|null; activeMatchSession:MatchSession|null; competitors:PositionCompetitor[]
+  trained:boolean; matchPlayed:boolean; lastMatch?:SimulatedMatch|null; activeMatchSession?:MatchSession|null; competitors:PositionCompetitor[]
 }
