@@ -185,7 +185,7 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     segmentIndex: session.segmentIndex + 1,
     nextDecisionMinute: minuteEnd >= 90 ? 90 : nextMinute({ ...session, currentMinute: minuteEnd }),
     status: minuteEnd >= 90 ? 'completed' : 'in-progress',
-    timeline: [...session.timeline, ...events].sort((a, b) => a.minute - b.minute || a.id.localeCompare(b.id)),
+    timeline: [...session.timeline, ...events].sort((a, b) => a.minute - b.minute || (a.type === 'whistle' ? 1 : 0) - (b.type === 'whistle' ? 1 : 0) || a.id.localeCompare(b.id)),
     randomState: random.state,
   }
   return nextSession
