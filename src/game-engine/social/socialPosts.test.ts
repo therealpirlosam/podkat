@@ -12,14 +12,14 @@ describe('player social posts',()=>{
   const options=getSocialPostOptions(career)
   expect(options.map(item=>item.id)).toEqual(expect.arrayContaining(['match-humble','personal-provocative']))
   expect(options.some(item=>item.type==='training')).toBe(false)
-  expect(options).toHaveLength(12)
+  expect(options).toHaveLength(13)
  })
  it('offers a wider selection of distinct posts for each context',()=>{
   const training=getSocialPostOptions(makeCareer())
   const match=getSocialPostOptions(makeCareer({matchPlayed:true,lastMatch:{week:4,minutesPlayed:75} as unknown as Career['lastMatch']}))
   expect(training.filter(item=>item.type==='training')).toHaveLength(6)
   expect(training.filter(item=>item.type==='personal')).toHaveLength(6)
-  expect(match.filter(item=>item.type==='match')).toHaveLength(6)
+  expect(match.filter(item=>item.type==='match')).toHaveLength(7)
   expect(new Set(match.map(item=>item.caption)).size).toBe(match.length)
  })
  it('publishes one post, grows followers and records the post in career history',()=>{
