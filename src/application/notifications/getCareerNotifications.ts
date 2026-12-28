@@ -12,8 +12,11 @@ export type CareerNotification = {
 
 type NotificationCareer = Pick<Career, 'trained' | 'matchPlayed'> & {
   activeMatchSession: Pick<NonNullable<Career['activeMatchSession']>, 'status'> | null
-  weeklyTraining: Pick<Career['weeklyTraining'], 'situation'>
-  lifeState?: Pick<LifeState, 'pendingEvent' | 'pendingPressEvent'>
+  weeklyTraining: { situation: Pick<NonNullable<Career['weeklyTraining']['situation']>, 'title'> | null }
+  lifeState?: {
+    pendingEvent: Pick<NonNullable<LifeState['pendingEvent']>, 'title'> | null
+    pendingPressEvent: Pick<NonNullable<LifeState['pendingPressEvent']>, 'headline'> | null
+  }
 }
 
 /** Returns only actions that currently need the player's attention. */
