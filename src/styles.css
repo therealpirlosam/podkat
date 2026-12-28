@@ -542,3 +542,7 @@
  .attention-center-list>button>strong{font-size:6px}
  .mobile-nav .nav-badge{top:3px}
 }
+
+
+.live-match-event.tactical-change strong{color:#8fb8df}
+.live-match-event.substitution strong{color:#d9bd7a}
