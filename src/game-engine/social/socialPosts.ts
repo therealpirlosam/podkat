@@ -8,32 +8,36 @@ type PostType='match'|'training'|'personal'
 type Effects={popularity?:number;fanSupport?:number;teamChemistry?:number;familyBond?:number;friendship?:number;morale?:number;coachTrust?:number}
 export type SocialPostOption={id:string;type:PostType;tone:Tone;caption:string;description:string;effects:Effects}
 
-const templates:Record<PostType,Record<Tone,Omit<SocialPostOption,'id'|'type'|'tone'>>> = {
- match:{
-  humble:{caption:'Важная игра. Спасибо команде и всем, кто поддерживал.',description:'Сдержанный пост укрепляет отношения с партнёрами и болельщиками.',effects:{popularity:1,fanSupport:3,teamChemistry:2,morale:1}},
-  ambitious:{caption:'Работа продолжается. Мои цели намного выше.',description:'Ты показываешь амбиции и настраиваешься на следующий шаг.',effects:{popularity:2,fanSupport:1,coachTrust:1,morale:2}},
-  provocative:{caption:'Я готов играть больше. Остальное докажу на поле.',description:'Смелое заявление привлекает внимание, но может не понравиться штабу.',effects:{popularity:3,fanSupport:-3,coachTrust:-2,teamChemistry:-1}}
- },
- training:{
-  humble:{caption:'Шаг за шагом. Спасибо тренерам и партнёрам за работу.',description:'Ты отмечаешь общий труд и укрепляешь командные отношения.',effects:{popularity:1,fanSupport:2,teamChemistry:2,morale:1}},
-  ambitious:{caption:'Работу за кадром не всегда видно. Результат увидят все.',description:'Ты подчёркиваешь дисциплину и личные цели.',effects:{popularity:2,fanSupport:1,coachTrust:1,morale:2}},
-  provocative:{caption:'Готов к большему. Хочу доказывать это в матчах.',description:'Пост звучит уверенно, но тренер может воспринять его как давление.',effects:{popularity:2,fanSupport:-1,coachTrust:-1,morale:1}}
- },
- personal:{
-  humble:{caption:'За каждым шагом стоит поддержка близких. Ценю это.',description:'Личный пост напоминает о людях, которые были рядом с самого начала.',effects:{popularity:1,fanSupport:2,familyBond:1,friendship:1,morale:2}},
-  ambitious:{caption:'Большие цели требуют дисциплины и терпения.',description:'Ты формируешь образ человека, который сосредоточен на своём пути.',effects:{popularity:1,morale:2}},
-  provocative:{caption:'Не всем понравится мой путь. И это нормально.',description:'Резкая формулировка привлекает обсуждение, но часть аудитории реагирует негативно.',effects:{popularity:2,fanSupport:-2,morale:1}}
- }
-}
+const options:SocialPostOption[]=[
+ {id:'match-humble',type:'match',tone:'humble',caption:'Важная игра. Спасибо команде и всем, кто поддерживал.',description:'Сдержанный пост укрепляет отношения с партнёрами и болельщиками.',effects:{popularity:1,fanSupport:3,teamChemistry:2,morale:1}},
+ {id:'match-ambitious',type:'match',tone:'ambitious',caption:'Работа продолжается. Мои цели намного выше.',description:'Ты показываешь амбиции и настраиваешься на следующий шаг.',effects:{popularity:2,fanSupport:1,coachTrust:1,morale:2}},
+ {id:'match-provocative',type:'match',tone:'provocative',caption:'Я готов играть больше. Остальное докажу на поле.',description:'Смелое заявление привлекает внимание, но может не понравиться штабу.',effects:{popularity:3,fanSupport:-3,coachTrust:-2,teamChemistry:-1}},
+ {id:'match-team',type:'match',tone:'humble',caption:'Сегодня каждый отдал себя игре. Горжусь этой командой.',description:'Ты подчёркиваешь вклад партнёров и укрепляешь командную химию.',effects:{fanSupport:2,teamChemistry:3,morale:1}},
+ {id:'match-learning',type:'match',tone:'ambitious',caption:'Не всё получилось, но такие матчи делают сильнее.',description:'Ты спокойно принимаешь ошибки и показываешь настрой на развитие.',effects:{popularity:1,coachTrust:1,morale:2}},
+ {id:'match-fans',type:'match',tone:'humble',caption:'Слышать трибуны и чувствовать эту поддержку — особенное чувство.',description:'Ты благодаришь болельщиков и усиливаешь их поддержку.',effects:{popularity:2,fanSupport:4}},
+ {id:'match-fire',type:'match',tone:'provocative',caption:'Я знаю, на что способен. Скоро вы увидите больше.',description:'Самоуверенный тон привлекает внимание, но повышает ожидания.',effects:{popularity:4,fanSupport:-1,coachTrust:-1,morale:2}},
+ {id:'training-humble',type:'training',tone:'humble',caption:'Шаг за шагом. Спасибо тренерам и партнёрам за работу.',description:'Ты отмечаешь общий труд и укрепляешь командные отношения.',effects:{popularity:1,fanSupport:2,teamChemistry:2,morale:1}},
+ {id:'training-ambitious',type:'training',tone:'ambitious',caption:'Работу за кадром не всегда видно. Результат увидят все.',description:'Ты подчёркиваешь дисциплину и личные цели.',effects:{popularity:2,fanSupport:1,coachTrust:1,morale:2}},
+ {id:'training-provocative',type:'training',tone:'provocative',caption:'Готов к большему. Хочу доказывать это в матчах.',description:'Пост звучит уверенно, но тренер может воспринять его как давление.',effects:{popularity:2,fanSupport:-1,coachTrust:-1,morale:1}},
+ {id:'training-discipline',type:'training',tone:'ambitious',caption:'Пока другие считают дни до матча, мы считаем повторения.',description:'Пост о дисциплине укрепляет образ трудолюбивого игрока.',effects:{popularity:2,coachTrust:2,morale:1}},
+ {id:'training-team',type:'training',tone:'humble',caption:'Лучшие тренировки — когда рядом сильные партнёры.',description:'Ты отмечаешь конкурентов и партнёров без лишнего самолюбования.',effects:{teamChemistry:3,fanSupport:1,morale:1}},
+ {id:'training-recovery',type:'training',tone:'humble',caption:'Восстановление — тоже часть большой работы.',description:'Ты показываешь зрелое отношение к нагрузкам и режиму.',effects:{popularity:1,coachTrust:1,morale:2}},
+ {id:'personal-humble',type:'personal',tone:'humble',caption:'За каждым шагом стоит поддержка близких. Ценю это.',description:'Личный пост напоминает о людях, которые были рядом с самого начала.',effects:{popularity:1,fanSupport:2,familyBond:1,friendship:1,morale:2}},
+ {id:'personal-ambitious',type:'personal',tone:'ambitious',caption:'Большие цели требуют дисциплины и терпения.',description:'Ты формируешь образ человека, который сосредоточен на своём пути.',effects:{popularity:1,morale:2}},
+ {id:'personal-provocative',type:'personal',tone:'provocative',caption:'Не всем понравится мой путь. И это нормально.',description:'Резкая формулировка привлекает обсуждение, но часть аудитории реагирует негативно.',effects:{popularity:2,fanSupport:-2,morale:1}},
+ {id:'personal-family',type:'personal',tone:'humble',caption:'Дом — место, где помнят тебя не по результатам на табло.',description:'Ты уделяешь внимание близким и показываешь человеческую сторону карьеры.',effects:{familyBond:3,friendship:1,morale:2}},
+ {id:'personal-city',type:'personal',tone:'humble',caption:'Этот город становится частью моей истории. Спасибо за тепло.',description:'Публикация укрепляет связь с местными болельщиками и городом.',effects:{popularity:2,fanSupport:3}},
+ {id:'personal-focus',type:'personal',tone:'ambitious',caption:'Меньше обещаний. Больше работы. Увидимся на поле.',description:'Сдержанная амбиция поддерживает спортивный образ без провокаций.',effects:{popularity:2,coachTrust:1,morale:2}},
+]
+
 const clamp=(value:number,min=0,max=100)=>Math.max(min,Math.min(max,value))
 
 export function getSocialPostOptions(career:Career):SocialPostOption[]{
- const options:SocialPostOption[]=[]
- const add=(type:PostType)=>{for(const tone of ['humble','ambitious','provocative'] as const){const item=templates[type][tone];options.push({id:type+'-'+tone,type,tone,...item})}}
- if(career.matchPlayed&&career.lastMatch?.week===career.week)add('match')
- else if(career.trained)add('training')
- add('personal')
- return options
+ return options.filter(option=>
+  option.type==='personal' ||
+  (option.type==='training'&&career.trained&&!career.matchPlayed) ||
+  (option.type==='match'&&career.matchPlayed&&career.lastMatch?.week===career.week),
+ )
 }
 
 function commentsFor(option:SocialPostOption,popularity:number):SocialPost['comments']{
@@ -43,14 +47,14 @@ function commentsFor(option:SocialPostOption,popularity:number):SocialPost['comm
  ]
  if(option.type==='match')return [
   {author:'Партнёр по команде',text:'Работаем дальше вместе!'},
-  {author:'Болельщик',text:option.tone==='humble'?'Спасибо за игру! Верим в тебя.':'Вперёд! Следующий матч за нами.'}
+  {author:'Болельщик',text:option.id==='match-fans'?'И мы всегда будем рядом!':'Спасибо за игру! Верим в тебя.'}
  ]
  if(option.type==='training')return [
   {author:'Партнёр по команде',text:'До встречи на следующей тренировке.'},
   {author:'Болельщик',text:'Продолжай работать, у тебя всё получится.'}
  ]
  return [
-  {author:'Друг',text:'Всегда рядом, брат!'},
+  {author:option.id==='personal-family'?'Родной человек':'Друг',text:option.id==='personal-family'?'Мы всегда рядом.':'Всегда рядом, брат!'},
   {author:'Болельщик',text:'Круто видеть тебя не только на поле.'}
  ]
 }

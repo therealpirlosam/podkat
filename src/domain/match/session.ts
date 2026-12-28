@@ -47,6 +47,7 @@ export type MatchDecisionMinute = 45 | 60 | 75 | 85 | 90
 export type MatchEpisodeAction = 'shoot' | 'dribble' | 'pass' | 'control' | 'tackle' | 'intercept' | 'cover' | 'save' | 'claim' | 'distribution'
 export type MatchEpisodeOption = { id: string; label: string; description: string; action: MatchEpisodeAction; skill: string; risk: 'low' | 'medium' | 'high' }
 export type PendingMatchEpisode = { id: string; minute: number; type: 'attack' | 'build-up' | 'defense' | 'goalkeeper'; title: string; description: string; options: MatchEpisodeOption[] }
+export type HalftimeReport = { coachMessage: string; personalFocus: string; playerRating: number | null; teamSituation: 'leading' | 'level' | 'trailing' }
 export type MatchSessionStatus = 'in-progress' | 'completed'
 
 /**
@@ -76,4 +77,5 @@ export type MatchSession = {
   randomState: number
   pendingEpisode?: PendingMatchEpisode | null
   playerEpisodesResolved?: number
+  halftimeReport?: HalftimeReport | null
 }

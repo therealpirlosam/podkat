@@ -49,6 +49,26 @@ describe('interactive match segment engine', () => {
     expect([...session.home.onPitch, ...session.away.onPitch].every(player => player.injured || player.minutesPlayed === 90)).toBe(true)
   })
 
+  it('creates a persisted halftime report with score-aware coach feedback', () => {
+    let session = createSession()
+    for (let index = 0; index < 3; index++) session = advanceMatchSegment(session)
+    expect(session.currentMinute).toBe(45)
+    expect(session.halftimeReport).toMatchObject({
+      teamSituation: expect.stringMatching(/^(leading|level|trailing)$/),
+      coachMessage: expect.any(String),
+      personalFocus: expect.any(String),
+    })
+    expect(session.halftimeReport?.playerRating).toBeTypeOf('number')
+    expect(advanceMatchSegment(session).currentMinute).toBe(60)
+  })
+
+  it('keeps halftime report stable when the saved match is resumed', () => {
+    let session = createSession()
+    for (let index = 0; index < 3; index++) session = advanceMatchSegment(session)
+    const saved = structuredClone(session)
+    expect(advanceMatchSegment(saved).halftimeReport).toEqual(session.halftimeReport)
+  })
+
   it('keeps the completed session unchanged when advanced again', () => {
     let session = createSession()
     for (let index = 0; index < 6; index++) session = advanceMatchSegment(session)

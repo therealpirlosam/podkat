@@ -393,6 +393,35 @@ export function resolveMatchEpisode(session: MatchSession, choiceId: string): Ma
   return {...session,home:session.homeIsPlayer?nextPlayerTeam:opponentTeam,away:session.homeIsPlayer?opponentTeam:nextPlayerTeam,homeScore:score.home,awayScore:score.away,pendingEpisode:null,playerEpisodesResolved:(session.playerEpisodesResolved ?? 0)+1,timeline:[...session.timeline,event].sort((a,b)=>a.minute-b.minute||a.id.localeCompare(b.id)),randomState:random.state,playerRatingTotal:session.playerRatingTotal+ratingDelta}
 }
 
+
+function createHalftimeReport(
+  session: MatchSession,
+  homeScore: number,
+  awayScore: number,
+  home: MatchTeamSnapshot,
+  away: MatchTeamSnapshot,
+  rating: number | null,
+): NonNullable<MatchSession['halftimeReport']> {
+  const playerScore = session.homeIsPlayer ? homeScore : awayScore
+  const opponentScore = session.homeIsPlayer ? awayScore : homeScore
+  const teamSituation = playerScore > opponentScore ? 'leading' : playerScore < opponentScore ? 'trailing' : 'level'
+  const player = [...home.onPitch, ...home.bench, ...away.onPitch, ...away.bench].find(item => item.id === session.careerPlayerId)
+  const onPitch = Boolean(player && (home.onPitch.some(item => item.id === player.id) || away.onPitch.some(item => item.id === player.id)))
+  const coachMessage = teamSituation === 'leading'
+    ? 'Хороший первый тайм. Не теряем концентрацию: соперник после перерыва наверняка добавит.'
+    : teamSituation === 'trailing'
+      ? 'Мы уступаем, но матч не закончен. Быстрее принимай решения и не выключайся после потерь.'
+      : 'Равная игра. Продолжаем выполнять план, ищем свободные зоны и не торопимся с решениями.'
+  const personalFocus = !onPitch
+    ? 'Ты пока вне игры. Будь готов: тренерский штаб может выпустить тебя во втором тайме.'
+    : rating !== null && rating >= 7.2
+      ? 'Тренер доволен твоей работой. Сохраняй темп и помогай команде без лишнего риска.'
+      : rating !== null && rating < 6
+        ? 'Штаб ждёт большей собранности. Проще играй под давлением и внимательнее работай без мяча.'
+        : 'Продолжай держать позицию и выбирай момент для обострения. Тренер следит за твоей работой.'
+  return { coachMessage, personalFocus, playerRating: rating, teamSituation }
+}
+
 function eventScore(homeScore: number, awayScore: number): string {
   return homeScore + ':' + awayScore
 }
@@ -560,6 +589,11 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     randomState: random.state,
     playerRatingTotal: session.playerRatingTotal + (playedThisSegment ? segmentRating : 0),
     playerRatingSamples: session.playerRatingSamples + (playedThisSegment ? 1 : 0),
+  }
+  if (minuteEnd === 45) {
+    const halftimePlayer = [...nextSession.home.onPitch, ...nextSession.home.bench, ...nextSession.away.onPitch, ...nextSession.away.bench].find(item => item.id === nextSession.careerPlayerId)
+    const halftimeRating = nextSession.playerRatingSamples > 0 ? Math.round(nextSession.playerRatingTotal / nextSession.playerRatingSamples * 10) / 10 : null
+    nextSession.halftimeReport = createHalftimeReport(nextSession, scores.home, scores.away, nextSession.home, nextSession.away, halftimePlayer ? halftimeRating : null)
   }
   if (nextSession.status === 'in-progress') {
     nextSession.pendingEpisode = createPlayerEpisode(nextSession, minuteEnd, random)

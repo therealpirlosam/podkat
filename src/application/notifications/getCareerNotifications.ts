@@ -1,6 +1,6 @@
 import type { Career, LifeState } from '../../domain/career/model'
 
-export type CareerNotificationSection = 'overview' | 'training' | 'calendar' | 'press' | 'match'
+export type CareerNotificationSection = 'overview' | 'training' | 'calendar' | 'press' | 'match' | 'social'
 
 export type CareerNotification = {
   id: string
@@ -10,12 +10,13 @@ export type CareerNotification = {
   actionLabel: string
 }
 
-type NotificationCareer = Pick<Career, 'trained' | 'matchPlayed'> & {
+type NotificationCareer = Pick<Career, 'week' | 'trained' | 'matchPlayed'> & {
   activeMatchSession?: Pick<NonNullable<Career['activeMatchSession']>, 'status'> & { pendingEpisode?: Pick<NonNullable<NonNullable<Career['activeMatchSession']>['pendingEpisode']>, 'title' | 'minute'> | null } | null
   weeklyTraining: { situation: Pick<NonNullable<Career['weeklyTraining']['situation']>, 'title'> | null }
   lifeState?: {
     pendingEvent: Pick<NonNullable<LifeState['pendingEvent']>, 'title'> | null
     pendingPressEvent: Pick<NonNullable<LifeState['pendingPressEvent']>, 'headline'> | null
+    lastPostWeek: number
   }
 }
 
@@ -31,6 +32,16 @@ export function getCareerNotifications(career: NotificationCareer): CareerNotifi
       title: 'Событие вне поля',
       description: life.pendingEvent.title,
       actionLabel: 'Принять решение',
+    })
+  }
+
+  if (life && life.lastPostWeek !== career.week) {
+    notifications.push({
+      id: 'social-post',
+      section: 'social',
+      title: 'Выбор публикации',
+      description: 'На этой неделе доступен новый пост. Выбери, что показать подписчикам, или оставь ленту без публикации.',
+      actionLabel: 'Выбрать пост',
     })
   }
 
