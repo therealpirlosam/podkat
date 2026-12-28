@@ -127,6 +127,6 @@ describe('finalizeCompletedMatch', () => {
     expect(result.career.suspensionMatches).toBe(2)
     expect(result.career.injuryWeeks).toBe(3)
     expect(result.career.yellowCards).toBe(0)
-    expect(result.notice).toContain('удалён')
+    expect(result.notice).toContain('получил травму')
   })
 })
