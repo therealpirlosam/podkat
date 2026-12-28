@@ -99,7 +99,7 @@ function applyCoachDecisions(
 
   for (let index = 0; index < substitutionCount; index++) {
     const candidates = next.onPitch
-      .map((player, playerIndex) => ({ player, playerIndex }))
+      .map(player => ({ player }))
       .filter(({ player }) =>
         !player.redCard &&
         !player.injured &&
