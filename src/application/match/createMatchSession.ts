@@ -126,7 +126,6 @@ export function createMatchSession(
   if (!actualCareerClubId || (fixture.homeClubId !== actualCareerClubId && fixture.awayClubId !== actualCareerClubId)) {
     throw new Error('Матч карьеры не совпадает с календарём клуба игрока.')
   }
-  const opponentClubId = fixture.homeClubId === actualCareerClubId ? fixture.awayClubId : fixture.homeClubId
   const sessionId = fixture.id + '-career-week-' + career.week
   const seed = hash(sessionId + '-' + actualCareerClubId)
   const homeIsPlayer = fixture.homeClubId === actualCareerClubId
