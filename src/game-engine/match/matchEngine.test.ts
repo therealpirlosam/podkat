@@ -85,6 +85,22 @@ describe('interactive match segment engine', () => {
     expect(next.home.substitutionWindowsUsed).toContain(45)
   })
 
+  it('allows the coach to substitute the career player when fatigue warrants it', () => {
+    const session = createSession()
+    session.home.onPitch[0].fitness = 30
+    session.home.onPitch[1].position = 'Защитник'
+    session.home.bench = [{
+      id: 'fresh-midfielder', name: 'Свежий полузащитник', position: 'Полузащитник',
+      overall: 73, fitness: 98, isCareerPlayer: false, yellowCards: 0,
+      redCard: false, injured: false, minutesPlayed: 0, goals: 0, assists: 0,
+    }]
+    let next = session
+    for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
+    expect(next.home.onPitch.some(player => player.isCareerPlayer)).toBe(false)
+    expect(next.home.bench.some(player => player.isCareerPlayer)).toBe(true)
+    expect(next.playerRatingSamples).toBe(3)
+  })
+
   it('changes the losing team to a higher-pressing approach at halftime', () => {
     const session = createSession()
     session.homeScore = 0
