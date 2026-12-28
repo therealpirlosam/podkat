@@ -1,0 +1,71 @@
+import type { Career, LifeState } from '../../domain/career/model'
+
+export type CareerNotificationSection = 'overview' | 'training' | 'calendar' | 'press' | 'match'
+
+export type CareerNotification = {
+  id: string
+  section: CareerNotificationSection
+  title: string
+  description: string
+  actionLabel: string
+}
+
+type NotificationCareer = Pick<Career, 'trained' | 'matchPlayed' | 'activeMatchSession' | 'weeklyTraining'> & {
+  lifeState?: Pick<LifeState, 'pendingEvent' | 'pendingPressEvent'>
+}
+
+/** Returns only actions that currently need the player's attention. */
+export function getCareerNotifications(career: NotificationCareer): CareerNotification[] {
+  const notifications: CareerNotification[] = []
+  const life = career.lifeState
+
+  if (life?.pendingEvent) {
+    notifications.push({
+      id: 'life-event',
+      section: 'overview',
+      title: 'Событие вне поля',
+      description: life.pendingEvent.title,
+      actionLabel: 'Принять решение',
+    })
+  }
+
+  if (life?.pendingPressEvent) {
+    notifications.push({
+      id: 'press-event',
+      section: 'press',
+      title: 'Запрос от журналистов',
+      description: life.pendingPressEvent.headline,
+      actionLabel: 'Ответить прессе',
+    })
+  }
+
+  if (career.activeMatchSession) {
+    const completed = career.activeMatchSession.status === 'completed'
+    notifications.push({
+      id: 'active-match',
+      section: 'match',
+      title: completed ? 'Матч завершён' : 'Матч продолжается',
+      description: completed ? 'Нужно сохранить итоговый результат.' : 'Матч сохранён. Можно продолжить с текущей минуты.',
+      actionLabel: completed ? 'Завершить матч' : 'Продолжить матч',
+    })
+  } else if (career.trained && !career.matchPlayed) {
+    notifications.push({
+      id: 'match-ready',
+      section: 'calendar',
+      title: 'Пора выходить на поле',
+      description: 'Тренировка завершена. Матч этой недели ещё не сыгран.',
+      actionLabel: 'Перейти к матчу',
+    })
+  } else if (!career.trained && !career.matchPlayed) {
+    const situation = career.weeklyTraining.situation
+    notifications.push({
+      id: 'training-ready',
+      section: 'training',
+      title: situation ? 'Нужно выбрать подход' : 'Тренировка ждёт тебя',
+      description: situation?.title ?? 'Тренерский штаб подготовил программу на эту неделю.',
+      actionLabel: situation ? 'Выбрать решение' : 'Открыть тренировку',
+    })
+  }
+
+  return notifications
+}
