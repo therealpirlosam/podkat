@@ -34,11 +34,15 @@ function makeWorld(): FootballWorld {
     { id: 'away', name: 'Гостевой клуб', city: 'Казань', strength: 68 },
   ]
   const rosters = { home: makeRoster('home', true), away: makeRoster('away') }
+  const homeSelection = createTeamSelection(rosters.home)
+  const careerId = 'career-player-home'
+  const replaceIndex = homeSelection.startingXI.findIndex(id => rosters.home.find(player => player.id === id)?.position === 'Полузащитник')
+  homeSelection.startingXI[replaceIndex] = careerId
   return {
     leagueId: 'rpl', season: 1, seasonLabel: '2026/27', currentRound: 1,
     clubs, fixtures: [], table: [], rosters,
     teamSelections: {
-      home: createTeamSelection(rosters.home),
+      home: homeSelection,
       away: createTeamSelection(rosters.away),
     },
     previousSeasonChampion: null, previousSeasonTable: null,
