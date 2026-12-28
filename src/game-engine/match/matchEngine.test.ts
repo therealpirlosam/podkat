@@ -53,6 +53,7 @@ describe('interactive match segment engine', () => {
     let session = createSession()
     for (let index = 0; index < 3; index++) session = advanceMatchSegment(session)
     expect(session.currentMinute).toBe(45)
+    expect(session.pendingEpisode).toBeNull()
     expect(session.halftimeReport).toMatchObject({
       teamSituation: expect.stringMatching(/^(leading|level|trailing)$/),
       coachMessage: expect.any(String),

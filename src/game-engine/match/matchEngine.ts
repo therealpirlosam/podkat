@@ -315,7 +315,7 @@ function episodeTemplate(position: string): Omit<PendingMatchEpisode, 'id' | 'mi
   ]}
 }
 function createPlayerEpisode(session: MatchSession, minute: number, random: {state:number}): PendingMatchEpisode | null {
-  if (minute >= 90 || (session.playerEpisodesResolved ?? 0) >= 2) return null
+  if (minute >= 90 || minute === 45 || (session.playerEpisodesResolved ?? 0) >= 2) return null
   const team = session.homeIsPlayer ? session.home : session.away
   const player = team.onPitch.find(item => item.id === session.careerPlayerId && !item.injured && !item.redCard)
   if (!player) return null
@@ -412,8 +412,16 @@ function createHalftimeReport(
     : teamSituation === 'trailing'
       ? 'Мы уступаем, но матч не закончен. Быстрее принимай решения и не выключайся после потерь.'
       : 'Равная игра. Продолжаем выполнять план, ищем свободные зоны и не торопимся с решениями.'
-  const personalFocus = !onPitch
-    ? 'Ты пока вне игры. Будь готов: тренерский штаб может выпустить тебя во втором тайме.'
+  const personalFocus = !player
+    ? 'Тебя нет в заявке на этот матч. Продолжай работать на тренировках, чтобы попасть в состав.'
+    : player.redCard
+      ? 'Ты удалён и больше не можешь помочь команде на поле. Сделай выводы и не повторяй эту ошибку.'
+      : player.injured
+        ? 'Ты получил повреждение. Не форсируй возвращение и следуй рекомендациям медицинского штаба.'
+        : player.substitutedOut
+          ? 'Тренер уже заменил тебя. Поддержи партнёров со скамейки и разберись с причиной замены.'
+          : !onPitch
+            ? 'Ты пока вне игры. Будь готов: тренерский штаб может выпустить тебя во втором тайме.'
     : rating !== null && rating >= 7.2
       ? 'Тренер доволен твоей работой. Сохраняй темп и помогай команде без лишнего риска.'
       : rating !== null && rating < 6
