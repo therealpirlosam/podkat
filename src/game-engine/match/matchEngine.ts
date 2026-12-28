@@ -52,6 +52,136 @@ function nextMinute(session: MatchSession): MatchSession['nextDecisionMinute'] {
   return 90
 }
 
+function positionGroup(position: string): 'goalkeeper' | 'defender' | 'midfielder' | 'forward' | 'other' {
+  const value = position.toLocaleLowerCase('ru-RU')
+  if (value.includes('вратар')) return 'goalkeeper'
+  if (value.includes('защит')) return 'defender'
+  if (value.includes('полузащит')) return 'midfielder'
+  if (value.includes('напада') || value.includes('вингер') || value.includes('форвард')) return 'forward'
+  return 'other'
+}
+
+function tacticalApproachForScore(
+  current: MatchTeamSnapshot['approach'],
+  scoreDifference: number,
+  minute: number,
+): MatchTeamSnapshot['approach'] {
+  if (scoreDifference <= -2) return minute >= 60 ? 'attacking' : 'high-press'
+  if (scoreDifference === -1) return minute >= 60 ? 'attacking' : 'high-press'
+  if (scoreDifference >= 2) return 'defensive'
+  if (scoreDifference === 1) return minute >= 75 ? 'defensive' : 'counter-attack'
+  if (minute >= 75) return 'attacking'
+  return current === 'high-press' ? 'balanced' : current
+}
+
+function applyCoachDecisions(
+  team: MatchTeamSnapshot,
+  side: 'home' | 'away',
+  minute: number,
+  scoreDifference: number,
+  sessionId: string,
+  score: string,
+): { team: MatchTeamSnapshot; events: MatchTimelineEvent[] } {
+  if (minute !== 45 && minute !== 60 && minute !== 75) return { team, events: [] }
+  if (team.substitutionWindowsUsed.includes(minute)) return { team, events: [] }
+
+  const next: MatchTeamSnapshot = {
+    ...team,
+    onPitch: team.onPitch.map(player => ({ ...player })),
+    bench: team.bench.map(player => ({ ...player })),
+    substitutionWindowsUsed: [...team.substitutionWindowsUsed, minute],
+  }
+  const events: MatchTimelineEvent[] = []
+  const maximumForWindow = minute === 45 ? 2 : minute === 60 ? 2 : 1
+  const remaining = Math.max(0, 5 - next.substitutionsUsed)
+  const substitutionCount = Math.min(maximumForWindow, remaining)
+
+  for (let index = 0; index < substitutionCount; index++) {
+    const candidates = next.onPitch
+      .map((player, playerIndex) => ({ player, playerIndex }))
+      .filter(({ player }) =>
+        !player.isCareerPlayer &&
+        !player.redCard &&
+        !player.injured &&
+        positionGroup(player.position) !== 'goalkeeper' &&
+        next.bench.some(candidate =>
+          !candidate.redCard && !candidate.injured &&
+          positionGroup(candidate.position) === positionGroup(player.position),
+        ),
+      )
+      .sort((a, b) => {
+        const urgency = (player: typeof a.player) =>
+          (100 - player.fitness) * 0.62 +
+          player.yellowCards * 13 +
+          Math.max(0, player.minutesPlayed - 45) * 0.12
+        return urgency(b.player) - urgency(a.player) ||
+          a.player.overall - b.player.overall ||
+          a.player.id.localeCompare(b.player.id)
+      })
+    const outgoing = candidates[0]?.player
+    if (!outgoing) break
+    const incoming = next.bench
+      .filter(player =>
+        !player.redCard && !player.injured &&
+        positionGroup(player.position) === positionGroup(outgoing.position),
+      )
+      .sort((a, b) =>
+        (b.overall * 0.58 + b.fitness * 0.42) -
+        (a.overall * 0.58 + a.fitness * 0.42) ||
+        a.id.localeCompare(b.id),
+      )[0]
+    if (!incoming) continue
+
+    next.onPitch = next.onPitch.filter(player => player.id !== outgoing.id)
+    next.bench = next.bench.filter(player => player.id !== incoming.id)
+    next.onPitch.push(incoming)
+    next.bench.push(outgoing)
+    next.substitutionsUsed += 1
+    const reason = outgoing.yellowCards > 0
+      ? 'тренер снимает игрока с предупреждением'
+      : outgoing.fitness < 65
+        ? 'игрок заметно устал'
+        : scoreDifference < 0
+          ? 'тренер усиливает атакующую игру'
+          : scoreDifference > 0
+            ? 'тренер освежает состав для удержания преимущества'
+            : 'тренер освежает игру'
+    events.push({
+      id: sessionId + '-sub-' + minute + '-' + side + '-' + index,
+      minute,
+      type: 'substitution',
+      team: side === 'home' ? 'player' : 'opponent',
+      title: 'Замена: ' + incoming.name,
+      detail: incoming.name + ' выходит вместо ' + outgoing.name + '. Причина: ' + reason + '.',
+      score,
+    })
+  }
+
+  const nextApproach = tacticalApproachForScore(next.approach, scoreDifference, minute)
+  if (nextApproach !== next.approach) {
+    const previous = next.approach
+    next.approach = nextApproach
+    const labels: Record<MatchTeamSnapshot['approach'], string> = {
+      balanced: 'сбалансированная игра',
+      attacking: 'атакующая игра',
+      defensive: 'оборонительная игра',
+      'high-press': 'высокий прессинг',
+      'counter-attack': 'контратаки',
+    }
+    events.push({
+      id: sessionId + '-tactic-' + minute + '-' + side,
+      minute,
+      type: 'tactical-change',
+      team: side === 'home' ? 'player' : 'opponent',
+      title: 'Тренер меняет тактику',
+      detail: 'Установка изменена: ' + labels[previous] + ' → ' + labels[nextApproach] + '.',
+      score,
+    })
+  }
+
+  return { team: next, events }
+}
+
 function updateParticipants(team: MatchTeamSnapshot): MatchTeamSnapshot {
   return {
     ...team,
@@ -198,17 +328,26 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     4.5,
     9.5,
   )
+  const updatedHome = updateParticipants(home)
+  const updatedAway = updateParticipants(away)
+  const homeCoach = applyCoachDecisions(
+    updatedHome, 'home', minuteEnd, scores.home - scores.away, session.id, eventScore(scores.home, scores.away),
+  )
+  const awayCoach = applyCoachDecisions(
+    updatedAway, 'away', minuteEnd, scores.away - scores.home, session.id, eventScore(scores.home, scores.away),
+  )
+  const coachEvents = [...homeCoach.events, ...awayCoach.events]
   const nextSession: MatchSession = {
     ...session,
-    home: updateParticipants(home),
-    away: updateParticipants(away),
+    home: homeCoach.team,
+    away: awayCoach.team,
     homeScore: scores.home,
     awayScore: scores.away,
     currentMinute: minuteEnd,
     segmentIndex: session.segmentIndex + 1,
     nextDecisionMinute: minuteEnd >= 90 ? 90 : nextMinute({ ...session, currentMinute: minuteEnd }),
     status: minuteEnd >= 90 ? 'completed' : 'in-progress',
-    timeline: [...session.timeline, ...events].sort((a, b) => a.minute - b.minute || (a.type === 'whistle' ? 1 : 0) - (b.type === 'whistle' ? 1 : 0) || a.id.localeCompare(b.id)),
+    timeline: [...session.timeline, ...events, ...coachEvents].sort((a, b) => a.minute - b.minute || (a.type === 'whistle' ? 1 : 0) - (b.type === 'whistle' ? 1 : 0) || a.id.localeCompare(b.id)),
     randomState: random.state,
     playerRatingTotal: session.playerRatingTotal + (playedThisSegment ? segmentRating : 0),
     playerRatingSamples: session.playerRatingSamples + (playedThisSegment ? 1 : 0),
