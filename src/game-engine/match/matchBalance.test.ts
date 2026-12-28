@@ -29,9 +29,19 @@ type BalanceReport = {
 }
 
 function createBalanceFixture(seed: number, world: ReturnType<typeof createFootballWorld>, career: Career): MatchSession {
-  const fixture = getPlayerLeagueFixture(world, career.club)
-  if (!fixture) throw new Error('Balance fixture missing')
-  return createMatchSession(career, world, { ...fixture, id: 'balance-simulation-' + seed, played: false })
+  const template = getPlayerLeagueFixture(world, career.club)
+  if (!template) throw new Error('Balance fixture missing')
+  const careerClubId = world.clubs.find(club => (world.rosters[club.id] ?? []).some(player => player.isCareerPlayer))!.id
+  const opponents = world.clubs.filter(club => club.id !== careerClubId)
+  const opponent = opponents[(seed - 1) % opponents.length]
+  const playerIsHome = seed % 2 === 1
+  return createMatchSession(career, world, {
+    ...template,
+    id: 'balance-simulation-' + seed,
+    homeClubId: playerIsHome ? careerClubId : opponent.id,
+    awayClubId: playerIsHome ? opponent.id : careerClubId,
+    played: false,
+  })
 }
 
 function simulateOne(session: MatchSession): MatchSession {
