@@ -1,7 +1,7 @@
 export type MatchTimelineEvent = {
   id: string
   minute: number
-  type: 'whistle' | 'goal' | 'substitution' | 'yellow-card' | 'red-card' | 'injury' | 'save' | 'chance'
+  type: 'whistle' | 'goal' | 'substitution' | 'yellow-card' | 'red-card' | 'injury' | 'tactical-change' | 'save' | 'chance'
   team: 'player' | 'opponent' | 'neutral'
   title: string
   detail: string
