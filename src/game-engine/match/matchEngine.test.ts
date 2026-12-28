@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MatchSession } from '../../domain/match/session'
-import { advanceMatchSegment } from './matchEngine'
+import { advanceMatchSegment, resolveMatchEpisode } from './matchEngine'
 
 function createSession(seed = 123456): MatchSession {
   const player = (id: string, overall: number, isCareerPlayer = false) => ({
     id, name: id, position: 'Полузащитник', overall, fitness: 100,
     isCareerPlayer, yellowCards: 0, redCard: false, injured: false,
+    episodeSkills: { shooting: 70, finishing: 72, dribbling: 68, shortPassing: 70, longPassing: 65, tackling: 66, interceptions: 65, positioning: 68, oneOnOne: 70, reflexes: 70, comingOut: 65 },
+    episodeTraits: ['Хладнокровный', 'Хладнокровный завершитель'], episodeForm: 70, episodeMorale: 70,
     minutesPlayed: 0, goals: 0, assists: 0,
   })
   return {
@@ -200,6 +202,56 @@ describe('interactive match segment engine', () => {
     for (let index = 0; index < 3; index++) next = advanceMatchSegment(next)
     expect(next.home.onPitch.some(player => player.id === 'replacement-defender')).toBe(true)
     expect(next.home.bench.find(player => player.id === 'h2')?.minutesPlayed).toBe(0)
+  })
+
+
+  it('creates position-specific personal episodes and waits for the player's decision', () => {
+    let found = false
+    for (let seed = 1; seed <= 500 && !found; seed++) {
+      let session = createSession(seed)
+      session.home.onPitch[0].position = 'Нападающий'
+      session = advanceMatchSegment(session)
+      if (session.pendingEpisode) {
+        found = true
+        expect(session.pendingEpisode.type).toBe('attack')
+        expect(session.pendingEpisode.options.map(option => option.id)).toEqual(['shoot', 'dribble', 'pass'])
+        expect(advanceMatchSegment(session)).toBe(session)
+      }
+    }
+    expect(found).toBe(true)
+  })
+
+  it('resolves a chosen episode once and records its effect in the match timeline', () => {
+    let session = createSession(1)
+    session.home.onPitch[0].position = 'Нападающий'
+    for (let index = 0; index < 5 && !session.pendingEpisode; index++) session = advanceMatchSegment(session)
+    expect(session.pendingEpisode).toBeTruthy()
+    const episode = session.pendingEpisode!
+    const resolved = resolveMatchEpisode(session, episode.options[0].id)
+    expect(resolved.pendingEpisode).toBeNull()
+    expect(resolved.playerEpisodesResolved).toBe(1)
+    expect(resolved.timeline.some(event => event.id === episode.id + '-resolved')).toBe(true)
+    expect(resolveMatchEpisode(resolved, episode.options[0].id)).toBe(resolved)
+  })
+
+  it('does not create personal episodes after the career player leaves the pitch', () => {
+    let session = createSession(42)
+    const player = session.home.onPitch.find(item => item.isCareerPlayer)!
+    session.home.onPitch = session.home.onPitch.filter(item => !item.isCareerPlayer)
+    session.home.bench = [player]
+    for (let index = 0; index < 5; index++) session = advanceMatchSegment(session)
+    expect(session.pendingEpisode).toBeFalsy()
+  })
+
+  it('limits personal episodes to two per match', () => {
+    let session = createSession(77)
+    session.home.onPitch[0].position = 'Нападающий'
+    let guard = 0
+    while (session.currentMinute < 90 && guard++ < 12) {
+      if (session.pendingEpisode) session = resolveMatchEpisode(session, session.pendingEpisode.options[0].id)
+      else session = advanceMatchSegment(session)
+    }
+    expect(session.playerEpisodesResolved ?? 0).toBeLessThanOrEqual(2)
   })
 
   it('updates the RNG state and records a valid score on goal events', () => {

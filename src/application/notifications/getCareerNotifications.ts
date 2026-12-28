@@ -11,7 +11,7 @@ export type CareerNotification = {
 }
 
 type NotificationCareer = Pick<Career, 'trained' | 'matchPlayed'> & {
-  activeMatchSession?: Pick<NonNullable<Career['activeMatchSession']>, 'status'> | null
+  activeMatchSession?: Pick<NonNullable<Career['activeMatchSession']>, 'status'> & { pendingEpisode?: Pick<NonNullable<NonNullable<Career['activeMatchSession']>['pendingEpisode']>, 'title' | 'minute'> | null } | null
   weeklyTraining: { situation: Pick<NonNullable<Career['weeklyTraining']['situation']>, 'title'> | null }
   lifeState?: {
     pendingEvent: Pick<NonNullable<LifeState['pendingEvent']>, 'title'> | null
@@ -46,12 +46,13 @@ export function getCareerNotifications(career: NotificationCareer): CareerNotifi
 
   if (career.activeMatchSession) {
     const completed = career.activeMatchSession.status === 'completed'
+    const episode = career.activeMatchSession.pendingEpisode
     notifications.push({
       id: 'active-match',
       section: 'match',
-      title: completed ? 'Матч завершён' : 'Матч продолжается',
-      description: completed ? 'Нужно сохранить итоговый результат.' : 'Матч сохранён. Можно продолжить с текущей минуты.',
-      actionLabel: completed ? 'Завершить матч' : 'Продолжить матч',
+      title: episode ? 'Твой игровой эпизод' : completed ? 'Матч завершён' : 'Матч продолжается',
+      description: episode ? episode.minute + '-я минута. ' + episode.title + '. Выбери действие.' : completed ? 'Нужно сохранить итоговый результат.' : 'Матч сохранён. Можно продолжить с текущей минуты.',
+      actionLabel: episode ? 'Принять решение' : completed ? 'Завершить матч' : 'Продолжить матч',
     })
   } else if (career.trained && !career.matchPlayed) {
     notifications.push({

@@ -546,3 +546,21 @@
 
 .live-match-event.tactical-change strong{color:#8fb8df}
 .live-match-event.substitution strong{color:#d9bd7a}
+
+/* Contextual player-controlled moments inside the live match */
+.match-episode{margin:18px 0;padding:17px;background:linear-gradient(145deg,#202a3a,#151d2b);border:1px solid #6d8bb7;border-radius:8px;box-shadow:0 12px 30px #0003}
+.match-episode-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.match-episode-top>span{font-size:8px;font-weight:900;letter-spacing:.14em;color:#9eb9e5}
+.match-episode-top>b{font-size:8px;font-weight:950;letter-spacing:.1em;color:#e5c27b}
+.match-episode h3{margin:13px 0 6px;font-size:19px;color:#f2f4f8}
+.match-episode>p{margin:0 0 14px;font-size:11px;line-height:1.6;color:#b5c1d2}
+.match-episode-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.match-episode-options>button{display:flex;flex-direction:column;justify-content:space-between;gap:13px;min-width:0;padding:12px;text-align:left;border:1px solid #ffffff20;border-radius:6px;background:#ffffff08;color:#f2f4f8}
+.match-episode-options>button:hover{border-color:#9eb9e5;background:#9eb9e51a}
+.match-episode-options>button>span{display:grid;gap:6px}
+.match-episode-options>button b{font-size:11px}
+.match-episode-options>button small{font-size:9px;line-height:1.5;color:#b5c1d2}
+.match-episode-options>button em{font-size:7px;font-style:normal;font-weight:900;letter-spacing:.1em;color:#d9bd7a}
+.match-pending-hint{font-size:10px;color:#d9bd7a;text-align:right}
+.live-match-event.player-decision strong{color:#9eb9e5}
+@media(max-width:650px){.match-episode{padding:13px}.match-episode h3{font-size:16px}.match-episode-options{grid-template-columns:1fr}.match-episode-options>button{flex-direction:row;align-items:center}.match-episode-options>button>em{flex:0 0 auto}}

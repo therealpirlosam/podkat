@@ -20,6 +20,10 @@ export type MatchParticipantSnapshot = {
   redCard: boolean
   injured: boolean
   injuryWeeks?: number
+  episodeSkills?: Record<string, number>
+  episodeTraits?: string[]
+  episodeForm?: number
+  episodeMorale?: number
   minutesPlayed: number
   goals: number
   assists: number
@@ -39,6 +43,9 @@ export type MatchTeamSnapshot = {
 
 export type MatchDecisionMinute = 45 | 60 | 75 | 85 | 90
 
+export type MatchEpisodeAction = 'shoot' | 'dribble' | 'pass' | 'control' | 'tackle' | 'intercept' | 'cover' | 'save' | 'claim' | 'distribution'
+export type MatchEpisodeOption = { id: string; label: string; description: string; action: MatchEpisodeAction; skill: string; risk: 'low' | 'medium' | 'high' }
+export type PendingMatchEpisode = { id: string; minute: number; type: 'attack' | 'build-up' | 'defense' | 'goalkeeper'; title: string; description: string; options: MatchEpisodeOption[] }
 export type MatchSessionStatus = 'in-progress' | 'completed'
 
 /**
@@ -66,4 +73,6 @@ export type MatchSession = {
   playerRatingSamples: number
   randomSeed: number
   randomState: number
+  pendingEpisode?: PendingMatchEpisode | null
+  playerEpisodesResolved?: number
 }

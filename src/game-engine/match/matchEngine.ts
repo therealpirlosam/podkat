@@ -1,4 +1,4 @@
-import type { MatchSession, MatchTeamSnapshot } from '../../domain/match/session'
+import type { MatchEpisodeOption, MatchSession, MatchTeamSnapshot, PendingMatchEpisode } from '../../domain/match/session'
 import type { MatchTimelineEvent } from '../../domain/match/model'
 
 type RandomResult = { value: number; state: number }
@@ -289,6 +289,108 @@ function resolveMatchIncidents(
   return { team: next, events }
 }
 
+
+function episodeTemplate(position: string): Omit<PendingMatchEpisode, 'id' | 'minute'> {
+  const p = position.toLocaleLowerCase('ru-RU')
+  if (p.includes('вратар')) return { type:'goalkeeper', title:'Опасный момент у твоих ворот', description:'Соперник выходит на ударную позицию. Как сыграешь?', options:[
+    {id:'save',label:'Сократить угол',description:'Смело выйти навстречу и закрыть ворота.',action:'save',skill:'oneOnOne',risk:'high'},
+    {id:'line',label:'Остаться на линии',description:'Сохранить позицию и положиться на реакцию.',action:'save',skill:'reflexes',risk:'medium'},
+    {id:'claim',label:'Перехватить подачу',description:'Прочитать траекторию и забрать мяч.',action:'claim',skill:'comingOut',risk:'medium'},
+  ]}
+  if (p.includes('защит')) return { type:'defense', title:'Соперник идёт в твою зону', description:'Атакующий игрок пытается пройти тебя. Решение может остановить атаку или открыть ему пространство.', options:[
+    {id:'tackle',label:'Вступить в отбор',description:'Активно атаковать мяч. Риск выше, но можно остановить соперника.',action:'tackle',skill:'tackling',risk:'high'},
+    {id:'intercept',label:'Перекрыть передачу',description:'Прочитать развитие атаки и сыграть на перехват.',action:'intercept',skill:'interceptions',risk:'medium'},
+    {id:'cover',label:'Сдерживать и ждать',description:'Не бросаться в отбор, закрыть опасную зону.',action:'cover',skill:'positioning',risk:'low'},
+  ]}
+  if (p.includes('напада') || p.includes('вингер') || p.includes('форвард')) return { type:'attack', title:'Мяч у тебя перед штрафной', description:'Защита не успела перестроиться. Есть шанс обострить атаку, но решение нужно принять быстро.', options:[
+    {id:'shoot',label:'Пробить по воротам',description:'Попытаться завершить атаку самому.',action:'shoot',skill:'finishing',risk:'high'},
+    {id:'dribble',label:'Обвести защитника',description:'Использовать дриблинг, чтобы улучшить позицию.',action:'dribble',skill:'dribbling',risk:'high'},
+    {id:'pass',label:'Отдать пас партнёру',description:'Сыграть на свободного игрока и продолжить атаку.',action:'pass',skill:'shortPassing',risk:'low'},
+  ]}
+  return { type:'build-up', title:'Ты получил мяч в центре поля', description:'Перед тобой несколько вариантов продолжения атаки. Можно рискнуть или сохранить владение.', options:[
+    {id:'through',label:'Разрезающий пас',description:'Попытаться вывести партнёра на опасную позицию.',action:'pass',skill:'longPassing',risk:'high'},
+    {id:'carry',label:'Продвинуть мяч самому',description:'Пройти соперника и приблизить команду к штрафной.',action:'dribble',skill:'dribbling',risk:'medium'},
+    {id:'safe',label:'Сохранить владение',description:'Сыграть надёжно и не терять мяч под давлением.',action:'control',skill:'shortPassing',risk:'low'},
+  ]}
+}
+function createPlayerEpisode(session: MatchSession, minute: number, random: {state:number}): PendingMatchEpisode | null {
+  if (minute >= 90 || (session.playerEpisodesResolved ?? 0) >= 2) return null
+  const team = session.homeIsPlayer ? session.home : session.away
+  const player = team.onPitch.find(item => item.id === session.careerPlayerId && !item.injured && !item.redCard)
+  if (!player) return null
+  const roll = nextRandom(random.state); random.state = roll.state
+  if (roll.value >= 0.43) return null
+  return {id:session.id+'-episode-'+((session.playerEpisodesResolved ?? 0)+1),minute,...episodeTemplate(player.position)}
+}
+function episodeTraitBonus(player: MatchTeamSnapshot['onPitch'][number], option: MatchEpisodeOption): number {
+  const t = player.episodeTraits ?? []
+  let b = t.includes('Хладнокровный') ? 0.035 : 0
+  if (option.action === 'shoot' && t.includes('Хладнокровный завершитель')) b += 0.075
+  if (option.action === 'dribble' && t.includes('Индивидуалист')) b += 0.06
+  if (option.action === 'dribble' && t.includes('Авантюрист')) b += 0.035
+  if (['pass','control','distribution'].includes(option.action) && t.includes('Командный диспетчер')) b += 0.065
+  if (['pass','control'].includes(option.action) && t.includes('Командный игрок')) b += 0.035
+  if (['tackle','intercept','cover'].includes(option.action) && t.includes('Лидер')) b += 0.025
+  if (option.risk === 'high' && t.includes('Самоуверенный')) b += 0.025
+  return b
+}
+export function resolveMatchEpisode(session: MatchSession, choiceId: string): MatchSession {
+  const episode = session.pendingEpisode
+  if (!episode || session.status !== 'in-progress') return session
+  const option = episode.options.find(item => item.id === choiceId)
+  if (!option) return session
+  const playerSide = session.homeIsPlayer ? 'home' : 'away'
+  const opponentSide = session.homeIsPlayer ? 'away' : 'home'
+  const playerTeam = session[playerSide]
+  const opponentTeam = session[opponentSide]
+  const original = playerTeam.onPitch.find(item => item.id === session.careerPlayerId)
+  if (!original) return {...session,pendingEpisode:null,playerEpisodesResolved:(session.playerEpisodesResolved ?? 0)+1}
+  const random = {state:session.randomState || session.randomSeed || 0x6d2b79f5}
+  const roll = nextRandom(random.state); random.state = roll.state
+  const skill = original.episodeSkills?.[option.skill] ?? original.overall
+  const penalty = option.risk === 'high' ? 0.12 : option.risk === 'medium' ? 0.065 : 0.015
+  const condition = ((original.episodeForm ?? 60)-60)*0.0015 + ((original.episodeMorale ?? 60)-60)*0.001
+  const chance = clamp(0.49+(skill-50)*0.0065+(original.overall-60)*0.0025+(original.fitness-70)*0.0015+condition+episodeTraitBonus(original,option)-penalty,0.16,0.88)
+  const success = roll.value < chance
+  const players = playerTeam.onPitch.map(player=>({...player}))
+  const pi = players.findIndex(player=>player.id===session.careerPlayerId)
+  const player = players[pi]
+  const score = {home:session.homeScore,away:session.awayScore}
+  let type: 'player-decision'|'goal'|'save'|'chance' = 'player-decision'
+  let title = success ? 'Удачное действие' : 'Потеря мяча'
+  let detail = ''
+  let ratingDelta = success ? 0.28 : -0.18
+  if (option.action === 'shoot') {
+    if (success) {
+      const g = nextRandom(random.state); random.state = g.state
+      if (g.value < clamp(0.24+(skill-50)*0.004+(player.fitness-70)*0.001,0.08,0.48)) {
+        if (session.homeIsPlayer) score.home++; else score.away++
+        players[pi] = {...player,goals:player.goals+1}
+        title = 'ГОЛ! '+player.name; detail = 'Ты выбрал удар и точно отправил мяч в ворота.'; type='goal'; ratingDelta=0.75
+      } else {title='Опасный удар';detail='Ты пробил из хорошей позиции, но вратарь спас команду.';type='chance';ratingDelta=0.38}
+    } else {title='Удар заблокирован';detail='Защитник успел накрыть удар. Соперник перехватил инициативу.'}
+  } else if (option.action === 'save' || option.action === 'claim') {
+    if (success) {title=option.action==='claim'?'Уверенная игра на выходе':'СЕЙВ! Ты спас команду';detail=option.action==='claim'?'Ты прочитал подачу и забрал мяч.':'Ты выбрал правильную позицию и отразил опасный удар.';type='save';ratingDelta=0.42}
+    else {
+      const g=nextRandom(random.state);random.state=g.state
+      if(g.value<0.24){if(session.homeIsPlayer)score.away++;else score.home++;title='ГОЛ СОПЕРНИКА';detail='Соперник воспользовался моментом. Ты не смог остановить удар.';type='goal';ratingDelta=-0.55}
+      else{title='Опасность устранена не полностью';detail='Тебе не удалось чисто сыграть, но партнёры помогли избежать гола.';type='chance';ratingDelta=-0.3}
+    }
+  } else if (['tackle','intercept','cover'].includes(option.action)) {
+    if(success){title=option.action==='tackle'?'Чистый отбор':option.action==='intercept'?'Перехват!':'Грамотная оборона';detail='Ты остановил атаку и помог команде вернуть мяч.';ratingDelta=0.38}
+    else{title='Соперник прошёл';detail='Соперник выиграл единоборство и продолжил атаку.';ratingDelta=-0.3}
+  } else if(success) {
+    title=option.action==='dribble'?'Удачная обводка':option.action==='pass'?'Обостряющая передача':option.action==='distribution'?'Точная передача':'Команда сохранила мяч'
+    detail=option.action==='dribble'?'Ты обыграл соперника и продвинул команду вперёд.':option.action==='pass'?'Ты нашёл партнёра между линиями и создал угрозу воротам.':option.action==='distribution'?'Ты точно начал атаку первым пасом.':'Ты помог команде сохранить владение.'
+    ratingDelta=0.32
+  } else {title='Потеря мяча';detail='Соперник прочитал твоё действие и перехватил мяч.'}
+  const cost=option.risk==='high'?1.8:option.risk==='medium'?1.1:0.6
+  players[pi]={...players[pi],fitness:Math.max(0,Math.round((players[pi].fitness-cost)*10)/10)}
+  const nextPlayerTeam={...playerTeam,onPitch:players}
+  const event={id:episode.id+'-resolved',minute:episode.minute,type,team:'player' as const,title,detail:'Твой выбор: '+option.label+'. '+detail,score:score.home+':'+score.away}
+  return {...session,home:session.homeIsPlayer?nextPlayerTeam:opponentTeam,away:session.homeIsPlayer?opponentTeam:nextPlayerTeam,homeScore:score.home,awayScore:score.away,pendingEpisode:null,playerEpisodesResolved:(session.playerEpisodesResolved ?? 0)+1,timeline:[...session.timeline,event].sort((a,b)=>a.minute-b.minute||a.id.localeCompare(b.id)),randomState:random.state,playerRatingTotal:session.playerRatingTotal+ratingDelta}
+}
+
 function eventScore(homeScore: number, awayScore: number): string {
   return homeScore + ':' + awayScore
 }
@@ -374,7 +476,7 @@ function createTeamEvents(
  * It never mutates the input session and is safe to repeat after a reload.
  */
 export function advanceMatchSegment(session: MatchSession): MatchSession {
-  if (session.status === 'completed' || session.currentMinute >= 90) return session
+  if (session.status === 'completed' || session.currentMinute >= 90 || session.pendingEpisode) return session
 
   const minuteStart = session.currentMinute
   const minuteEnd = Math.min(90, minuteStart + 15)
@@ -456,6 +558,10 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     randomState: random.state,
     playerRatingTotal: session.playerRatingTotal + (playedThisSegment ? segmentRating : 0),
     playerRatingSamples: session.playerRatingSamples + (playedThisSegment ? 1 : 0),
+  }
+  if (nextSession.status === 'in-progress') {
+    nextSession.pendingEpisode = createPlayerEpisode(nextSession, minuteEnd, random)
+    nextSession.randomState = random.state
   }
   return nextSession
 }

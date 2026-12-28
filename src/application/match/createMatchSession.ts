@@ -5,7 +5,7 @@ import { normalizeTeamSelection } from '../../game-engine/world/teamSelection'
 
 type SessionCareer = Pick<Career,
   'firstName' | 'lastName' | 'position' | 'ovr' | 'form' | 'fatigue' |
-  'coachTrust' | 'squad' | 'week' | 'injuryWeeks' | 'suspensionMatches'
+  'coachTrust' | 'squad' | 'week' | 'injuryWeeks' | 'suspensionMatches' | 'skills' | 'traits' | 'form' | 'morale'
 >
 
 function hash(value: string): number {
@@ -45,6 +45,10 @@ function snapshotPlayer(player: ClubPlayer, career?: SessionCareer): MatchPartic
     redCard: false,
     injured: (player.injuryWeeks ?? 0) > 0,
     injuryWeeks: player.injuryWeeks ?? 0,
+    episodeSkills: player.isCareerPlayer && career ? { ...career.skills } : undefined,
+    episodeTraits: player.isCareerPlayer && career ? [...career.traits] : undefined,
+    episodeForm: player.isCareerPlayer && career ? career.form : undefined,
+    episodeMorale: player.isCareerPlayer && career ? career.morale : undefined,
     minutesPlayed: 0,
     goals: 0,
     assists: 0,
