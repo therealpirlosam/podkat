@@ -145,8 +145,8 @@ function App(){
   const withLifeEvent=maybeCreateLifeEvent(newsUpdatedCareer)
   const withPressEvent=maybeCreatePressEvent(withLifeEvent)
   setCareer(withPressEvent)
-  setNotice(withPressEvent.lifeState?.pendingPressEvent?'После матча журналисты хотят задать тебе вопрос.':withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':'Матч завершён. Результат и статистика сохранены в карьере.')
-  setTab(withPressEvent.lifeState?.pendingPressEvent?'press':withLifeEvent.lifeState?.pendingEvent?'overview':'calendar')
+  setNotice(withPressEvent.lifeState?.pendingPressEvent?'После матча журналисты хотят задать тебе вопрос.':withLifeEvent.lifeState?.pendingEvent?'Матч завершён. После игры появилась ситуация вне поля.':newInjury?'Ты получил травму. Срок восстановления: '+newInjuryWeeks+(newInjuryWeeks===1?' неделя.':' недели.'):careerRedCard?'Ты удалён. Следующий матч придётся пропустить.':accumulatedYellowBan?'Накоплено четыре предупреждения. Назначена дисквалификация на один матч.':'Матч завершён. Результат и статистика сохранены в карьере.')
+  setTab(withPressEvent.lifeState?.pendingPressEvent?'press':withLifeEvent.lifeState?.pendingEvent?'overview':newInjury||careerRedCard||accumulatedYellowBan?'club':'calendar')
  }
  const chooseLifeEvent=(choiceId:string)=>{
   if(!career)return
