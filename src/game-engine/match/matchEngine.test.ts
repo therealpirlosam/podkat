@@ -53,6 +53,20 @@ describe('interactive match segment engine', () => {
     expect(advanceMatchSegment(session)).toBe(session)
   })
 
+  it('accumulates a match rating only while the career player is on the pitch', () => {
+    const session = createSession()
+    const next = advanceMatchSegment(session)
+    expect(next.playerRatingSamples).toBe(1)
+    expect(next.playerRatingTotal).toBeGreaterThan(0)
+
+    const benched = createSession()
+    const careerPlayer = benched.home.onPitch.find(player => player.isCareerPlayer)!
+    benched.home.onPitch = benched.home.onPitch.filter(player => !player.isCareerPlayer)
+    benched.home.bench = [careerPlayer]
+    const afterBenchSegment = advanceMatchSegment(benched)
+    expect(afterBenchSegment.playerRatingSamples).toBe(0)
+  })
+
   it('updates the RNG state and records a valid score on goal events', () => {
     const session = createSession()
     const next = advanceMatchSegment(session)
