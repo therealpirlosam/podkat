@@ -20,6 +20,25 @@ describe('career save migration to v8',()=>{
  it('migrates v7 saves and initializes an empty active match slot',()=>{const storage=createMemoryStorage();storage.setItem(PREVIOUS_CAREER_STORAGE_KEY,JSON.stringify({schemaVersion:7,career:{...v2Career,activeMatchSession:undefined}}));const career=loadCareer(storage,dependencies);expect(career?.firstName).toBe('Алексей');expect(career?.activeMatchSession).toBeNull();expect(career?.week).toBe(7);expect(career?.world?.currentRound).toBe(1)})
  it('writes and reads a versioned v8 envelope while retaining older backups',()=>{const storage=createMemoryStorage();storage.setItem(LEGACY_CAREER_STORAGE_KEY,JSON.stringify(legacySave));const migrated=loadCareer(storage,dependencies);expect(migrated).not.toBeNull();saveCareer(storage,migrated as Career);const envelope=JSON.parse(storage.getItem(CAREER_STORAGE_KEY)||'{}') as {schemaVersion:number;career:Career};expect(envelope.schemaVersion).toBe(CAREER_SCHEMA_VERSION);expect(envelope.career.activeMatchSession).toBeNull();expect(envelope.career.firstName).toBe('Алексей');expect(storage.getItem(LEGACY_CAREER_STORAGE_KEY)).not.toBeNull();expect(loadCareer(storage,dependencies)?.lastName).toBe('Тестов')})
  it('persists and restores an unfinished match session without losing its minute or score',()=>{const storage=createMemoryStorage();storage.setItem(LEGACY_CAREER_STORAGE_KEY,JSON.stringify(legacySave));const career=loadCareer(storage,dependencies)!;const fixture=getPlayerLeagueFixture(career.world!,career.club)!;const session=createMatchSession(career,career.world!,fixture);const progressed={...session,currentMinute:30,segmentIndex:2,homeScore:1,timeline:[...session.timeline,{id:'test-goal',minute:22,type:'goal' as const,team:'player' as const,title:'Гол',detail:'Тестовый гол',score:'1:0'}]};saveCareer(storage,{...career,activeMatchSession:progressed});const restored=loadCareer(storage,dependencies);expect(restored?.activeMatchSession).toEqual(progressed);expect(restored?.activeMatchSession?.currentMinute).toBe(30);expect(restored?.activeMatchSession?.homeScore).toBe(1)})
+ it('restores a pending player episode and halftime report exactly after reload',()=>{
+  const storage=createMemoryStorage()
+  storage.setItem(LEGACY_CAREER_STORAGE_KEY,JSON.stringify(legacySave))
+  const career=loadCareer(storage,dependencies)!
+  const fixture=getPlayerLeagueFixture(career.world!,career.club)!
+  const session=createMatchSession(career,career.world!,fixture)
+  const pendingEpisode={
+   id:'episode-after-reload',minute:60,type:'attack' as const,title:'Момент у штрафной',
+   description:'Перед тобой несколько вариантов.',
+   options:[{id:'shoot',label:'Ударить',description:'Пробить по воротам.',action:'shoot' as const,skill:'finishing',risk:'medium' as const}]
+  }
+  const halftimeReport={coachMessage:'Сохраняй концентрацию.',personalFocus:'Продолжай открываться между линиями.',playerRating:7.1,teamSituation:'level' as const}
+  const savedSession={...session,currentMinute:60,segmentIndex:4,pendingEpisode,playerEpisodesResolved:1,halftimeReport}
+  saveCareer(storage,{...career,activeMatchSession:savedSession})
+  const restored=loadCareer(storage,dependencies)
+  expect(restored?.activeMatchSession).toEqual(savedSession)
+  expect(restored?.activeMatchSession?.pendingEpisode?.id).toBe('episode-after-reload')
+  expect(restored?.activeMatchSession?.halftimeReport).toEqual(halftimeReport)
+ })
  it('prefers the current v8 save over older backups',()=>{const storage=createMemoryStorage();storage.setItem(LEGACY_CAREER_STORAGE_KEY,JSON.stringify(legacySave));storage.setItem(CAREER_STORAGE_KEY,JSON.stringify({schemaVersion:8,career:{...legacySave,firstName:'Новое имя',ratingHistory:[],trainingSituationHistory:[]}}));expect(loadCareer(storage,dependencies)?.firstName).toBe('Новое имя')})
  it('falls back to v7 when the v8 envelope is damaged',()=>{const storage=createMemoryStorage();storage.setItem(PREVIOUS_CAREER_STORAGE_KEY,JSON.stringify({schemaVersion:7,career:{...v2Career,activeMatchSession:undefined}}));storage.setItem(CAREER_STORAGE_KEY,'{broken json');expect(loadCareer(storage,dependencies)?.firstName).toBe('Алексей')})
 })
