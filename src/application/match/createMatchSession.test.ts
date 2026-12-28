@@ -72,6 +72,18 @@ describe('createMatchSession', () => {
     expect(session.timeline[0].title).toBe('Стартовый свисток')
   })
 
+  it('keeps an injured career player out of the matchday squad', () => {
+    const session = createMatchSession({ ...career, injuryWeeks: 2 } as Career, makeWorld(), fixture)
+    expect(session.home.onPitch.some(player => player.isCareerPlayer)).toBe(false)
+    expect(session.home.bench.some(player => player.isCareerPlayer)).toBe(false)
+  })
+
+  it('keeps a suspended career player out of the matchday squad', () => {
+    const session = createMatchSession({ ...career, suspensionMatches: 1 } as Career, makeWorld(), fixture)
+    expect(session.home.onPitch.some(player => player.isCareerPlayer)).toBe(false)
+    expect(session.home.bench.some(player => player.isCareerPlayer)).toBe(false)
+  })
+
   it('is deterministic for the same career, world and fixture', () => {
     const world = makeWorld()
     expect(createMatchSession(career, world, fixture)).toEqual(createMatchSession(career, world, fixture))
