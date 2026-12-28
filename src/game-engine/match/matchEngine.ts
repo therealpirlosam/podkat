@@ -104,7 +104,6 @@ function applyCoachDecisions(
       .filter(({ player }) =>
         !introducedThisWindow.has(player.id) &&
         !player.redCard &&
-        !player.injured &&
         positionGroup(player.position) !== 'goalkeeper' &&
         next.bench.some(candidate =>
           !candidate.redCard && !candidate.injured &&
@@ -113,6 +112,7 @@ function applyCoachDecisions(
       )
       .sort((a, b) => {
         const urgency = (player: typeof a.player) =>
+          (player.injured ? 1000 : 0) +
           (100 - player.fitness) * 0.62 +
           player.yellowCards * 13 +
           Math.max(0, player.minutesPlayed - 45) * 0.12
@@ -190,10 +190,103 @@ function updateParticipants(team: MatchTeamSnapshot): MatchTeamSnapshot {
     ...team,
     onPitch: team.onPitch.map(player => ({
       ...player,
-      minutesPlayed: player.minutesPlayed + 15,
+      minutesPlayed: player.minutesPlayed + (!player.injured && !player.redCard ? 15 : 0),
       fitness: Math.max(0, Math.round((player.fitness - (player.position === 'Вратарь' ? 0.7 : 1.8)) * 10) / 10),
     })),
   }
+}
+
+function resolveMatchIncidents(
+  team: MatchTeamSnapshot,
+  eventTeam: 'player' | 'opponent',
+  minuteStart: number,
+  minuteEnd: number,
+  sessionId: string,
+  score: string,
+  random: { state: number },
+): { team: MatchTeamSnapshot; events: MatchTimelineEvent[] } {
+  const next: MatchTeamSnapshot = {
+    ...team,
+    onPitch: team.onPitch.map(player => ({ ...player })),
+    bench: team.bench.map(player => ({ ...player })),
+  }
+  const events: MatchTimelineEvent[] = []
+  if (!next.onPitch.length) return { team: next, events }
+
+  const roll = () => {
+    const result = nextRandom(random.state)
+    random.state = result.state
+    return result.value
+  }
+  const eventMinute = () => minuteStart + 1 + Math.floor(roll() * (minuteEnd - minuteStart))
+  const eligible = next.onPitch.filter(player => !player.redCard)
+  if (!eligible.length) return { team: next, events }
+
+  const cardRoll = roll()
+  const cardTarget = eligible[Math.floor(roll() * eligible.length)]
+  const cardChance = cardTarget.position === 'Защитник' ? 0.095
+    : cardTarget.position === 'Полузащитник' ? 0.07 : 0.045
+  const directRed = cardRoll < 0.0012
+  const yellow = !directRed && cardRoll < cardChance
+  if (directRed || yellow) {
+    const minute = eventMinute()
+    const target = next.onPitch.find(player => player.id === cardTarget.id)!
+    if (directRed) {
+      target.redCard = true
+      next.redCards += 1
+      next.onPitch = next.onPitch.filter(player => player.id !== target.id)
+      next.bench.push(target)
+      events.push({
+        id: sessionId + '-red-' + minuteStart + '-' + eventTeam + '-' + target.id,
+        minute, type: 'red-card', team: eventTeam,
+        title: 'Прямая красная карточка',
+        detail: target.name + ' удалён с поля за серьёзное нарушение. Команда продолжит матч в меньшинстве.',
+        score,
+      })
+    } else {
+      target.yellowCards += 1
+      target.matchYellowCards = (target.matchYellowCards ?? 0) + 1
+      events.push({
+        id: sessionId + '-yellow-' + minuteStart + '-' + eventTeam + '-' + target.id,
+        minute, type: 'yellow-card', team: eventTeam,
+        title: 'Жёлтая карточка',
+        detail: target.name + ' получил предупреждение.',
+        score,
+      })
+      if (target.matchYellowCards >= 2) {
+        target.redCard = true
+        next.redCards += 1
+        next.onPitch = next.onPitch.filter(player => player.id !== target.id)
+        next.bench.push(target)
+        events.push({
+          id: sessionId + '-second-yellow-' + minuteStart + '-' + eventTeam + '-' + target.id,
+          minute, type: 'red-card', team: eventTeam,
+          title: 'Вторая жёлтая. Удаление',
+          detail: target.name + ' получил второе предупреждение и удалён с поля.',
+          score,
+        })
+      }
+    }
+  }
+
+  const injuryRoll = roll()
+  const injuryCandidates = next.onPitch.filter(player => !player.injured && !player.redCard)
+  if (injuryCandidates.length && injuryRoll < 0.009) {
+    const target = injuryCandidates[Math.floor(roll() * injuryCandidates.length)]
+    const severityRoll = roll()
+    const weeks = severityRoll < 0.08 ? 4 : severityRoll < 0.32 ? 3 : severityRoll < 0.72 ? 2 : 1
+    target.injured = true
+    target.injuryWeeks = weeks
+    const severity = weeks >= 4 ? 'серьёзное повреждение' : weeks === 3 ? 'повреждение средней тяжести' : weeks === 2 ? 'небольшая травма' : 'лёгкое повреждение'
+    events.push({
+      id: sessionId + '-injury-' + minuteStart + '-' + eventTeam + '-' + target.id,
+      minute: eventMinute(), type: 'injury', team: eventTeam,
+      title: 'Травма: ' + target.name,
+      detail: target.name + ' получил ' + severity + '. Предварительный срок восстановления: ' + weeks + (weeks === 1 ? ' неделя.' : weeks < 5 ? ' недели.' : ' недель.'),
+      score,
+    })
+  }
+  return { team: next, events }
 }
 
 function eventScore(homeScore: number, awayScore: number): string {
@@ -333,12 +426,21 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
   )
   const updatedHome = updateParticipants(home)
   const updatedAway = updateParticipants(away)
+  const homeIncidents = resolveMatchIncidents(
+    updatedHome, session.homeIsPlayer ? 'player' : 'opponent', minuteStart, minuteEnd,
+    session.id, eventScore(scores.home, scores.away), random,
+  )
+  const awayIncidents = resolveMatchIncidents(
+    updatedAway, session.homeIsPlayer ? 'opponent' : 'player', minuteStart, minuteEnd,
+    session.id, eventScore(scores.home, scores.away), random,
+  )
   const homeCoach = applyCoachDecisions(
-    updatedHome, 'home', minuteEnd, scores.home - scores.away, session.homeIsPlayer ? 'player' : 'opponent', session.id, eventScore(scores.home, scores.away),
+    homeIncidents.team, 'home', minuteEnd, scores.home - scores.away, session.homeIsPlayer ? 'player' : 'opponent', session.id, eventScore(scores.home, scores.away),
   )
   const awayCoach = applyCoachDecisions(
-    updatedAway, 'away', minuteEnd, scores.away - scores.home, session.homeIsPlayer ? 'opponent' : 'player', session.id, eventScore(scores.home, scores.away),
+    awayIncidents.team, 'away', minuteEnd, scores.away - scores.home, session.homeIsPlayer ? 'opponent' : 'player', session.id, eventScore(scores.home, scores.away),
   )
+  const incidentEvents = [...homeIncidents.events, ...awayIncidents.events]
   const coachEvents = [...homeCoach.events, ...awayCoach.events]
   const nextSession: MatchSession = {
     ...session,
@@ -350,7 +452,7 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     segmentIndex: session.segmentIndex + 1,
     nextDecisionMinute: minuteEnd >= 90 ? 90 : nextMinute({ ...session, currentMinute: minuteEnd }),
     status: minuteEnd >= 90 ? 'completed' : 'in-progress',
-    timeline: [...session.timeline, ...events, ...coachEvents].sort((a, b) => a.minute - b.minute || (a.type === 'whistle' ? 1 : 0) - (b.type === 'whistle' ? 1 : 0) || a.id.localeCompare(b.id)),
+    timeline: [...session.timeline, ...events, ...incidentEvents, ...coachEvents].sort((a, b) => a.minute - b.minute || (a.type === 'whistle' ? 1 : 0) - (b.type === 'whistle' ? 1 : 0) || a.id.localeCompare(b.id)),
     randomState: random.state,
     playerRatingTotal: session.playerRatingTotal + (playedThisSegment ? segmentRating : 0),
     playerRatingSamples: session.playerRatingSamples + (playedThisSegment ? 1 : 0),
