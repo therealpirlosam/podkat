@@ -41,8 +41,10 @@ function snapshotPlayer(player: ClubPlayer, career?: SessionCareer): MatchPartic
     fitness: player.isCareerPlayer && career ? clamp(100 - career.fatigue, 0, 100) : player.fitness,
     isCareerPlayer: player.isCareerPlayer,
     yellowCards: player.yellowCards ?? 0,
+    matchYellowCards: 0,
     redCard: false,
     injured: (player.injuryWeeks ?? 0) > 0,
+    injuryWeeks: player.injuryWeeks ?? 0,
     minutesPlayed: 0,
     goals: 0,
     assists: 0,
@@ -69,6 +71,10 @@ function createTeamSnapshot(
   const byId = new Map(roster.map(player => [player.id, player]))
   let starting = selection.startingXI.map(id => byId.get(id)).filter((player): player is ClubPlayer => Boolean(player))
   let bench = selection.bench.map(id => byId.get(id)).filter((player): player is ClubPlayer => Boolean(player))
+  if (isCareerClub && career && ((career.injuryWeeks ?? 0) > 0 || (career.suspensionMatches ?? 0) > 0)) {
+    starting = starting.filter(player => !player.isCareerPlayer)
+    bench = bench.filter(player => !player.isCareerPlayer)
+  }
 
   if (isCareerClub && career) {
     const player = roster.find(item => item.isCareerPlayer)
