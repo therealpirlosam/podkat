@@ -16,8 +16,10 @@ export type MatchParticipantSnapshot = {
   fitness: number
   isCareerPlayer: boolean
   yellowCards: number
+  matchYellowCards?: number
   redCard: boolean
   injured: boolean
+  injuryWeeks?: number
   minutesPlayed: number
   goals: number
   assists: number
