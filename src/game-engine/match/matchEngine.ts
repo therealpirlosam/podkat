@@ -175,6 +175,19 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     })
   }
 
+  const playerTeam = session.homeIsPlayer ? home : away
+  const previousPlayerTeam = session.homeIsPlayer ? session.home : session.away
+  const careerPlayer = playerTeam.onPitch.find(player => player.isCareerPlayer)
+  const previousCareerPlayer = previousPlayerTeam.onPitch.find(player => player.isCareerPlayer)
+  const playerGoalDelta = careerPlayer && previousCareerPlayer ? careerPlayer.goals - previousCareerPlayer.goals : 0
+  const playerTeamScored = session.homeIsPlayer ? scores.home > session.homeScore : scores.away > session.awayScore
+  const playerTeamConceded = session.homeIsPlayer ? scores.away > session.awayScore : scores.home > session.homeScore
+  const playedThisSegment = Boolean(careerPlayer)
+  const segmentRating = clamp(
+    6.1 + playerGoalDelta * 1.1 + (playerTeamScored ? 0.15 : 0) - (playerTeamConceded ? 0.22 : 0),
+    4.5,
+    9.5,
+  )
   const nextSession: MatchSession = {
     ...session,
     home: updateParticipants(home),
@@ -187,6 +200,8 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
     status: minuteEnd >= 90 ? 'completed' : 'in-progress',
     timeline: [...session.timeline, ...events].sort((a, b) => a.minute - b.minute || (a.type === 'whistle' ? 1 : 0) - (b.type === 'whistle' ? 1 : 0) || a.id.localeCompare(b.id)),
     randomState: random.state,
+    playerRatingTotal: session.playerRatingTotal + (playedThisSegment ? segmentRating : 0),
+    playerRatingSamples: session.playerRatingSamples + (playedThisSegment ? 1 : 0),
   }
   return nextSession
 }
