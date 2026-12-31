@@ -103,7 +103,7 @@ export type RealTimePrototypeResult = {
   eventCount: number
   eventSummary: Record<string, number>
   headline: string
-  homeStats: { shots: number; offsides: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
+  homeStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
   awayStats: { shots: number; offsides: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
 }
 
@@ -131,7 +131,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
     eventCount: engine.events.length,
     eventSummary,
     headline: report.headline,
-    homeStats: { shots: report.teams.home.shots, offsides: 0, passCompletion: report.teams.home.passCompletion, finalThirdRecoveries: report.teams.home.finalThirdRecoveries, averageStamina: report.teams.home.averageStamina },
-    awayStats: { shots: report.teams.away.shots, offsides: 0, passCompletion: report.teams.away.passCompletion, finalThirdRecoveries: report.teams.away.finalThirdRecoveries, averageStamina: report.teams.away.averageStamina },
+    homeStats: { shots: report.teams.home.shots, passCompletion: report.teams.home.passCompletion, finalThirdRecoveries: report.teams.home.finalThirdRecoveries, averageStamina: report.teams.home.averageStamina },
+    awayStats: { shots: report.teams.away.shots, passCompletion: report.teams.away.passCompletion, finalThirdRecoveries: report.teams.away.finalThirdRecoveries, averageStamina: report.teams.away.averageStamina },
   }
 }
