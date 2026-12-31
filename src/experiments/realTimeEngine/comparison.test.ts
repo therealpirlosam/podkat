@@ -76,7 +76,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
     const opponents = world.clubs.filter(club => club.id !== playerClubId)
     const native = emptyTotals(), realtime = emptyTotals()
     let realtimeSeconds = 0, realtimeSnapshots = 0
-    let realtimePassCompletion = 0, realtimeFinalThirdRecoveries = 0, realtimeAverageStamina = 0
+    let realtimePassCompletion = 0, realtimeFinalThirdRecoveries = 0, realtimeAverageStamina = 0, realtimeShotQuality = 0
     const realtimeEventTypes: Record<string, number> = {}
 
     for (let i = 0; i < SAMPLE_SIZE; i++) {
@@ -111,6 +111,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
       realtimePassCompletion += result.homeStats.passCompletion + result.awayStats.passCompletion
       realtimeFinalThirdRecoveries += result.homeStats.finalThirdRecoveries + result.awayStats.finalThirdRecoveries
       realtimeAverageStamina += result.homeStats.averageStamina + result.awayStats.averageStamina
+      realtimeShotQuality += result.averageShotQuality * (result.homeStats.shots + result.awayStats.shots)
       for (const [type, count] of Object.entries(result.eventSummary)) realtimeEventTypes[type] = (realtimeEventTypes[type] ?? 0) + count
     }
 
@@ -118,7 +119,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
     console.info('[ENGINE COMPARISON REPORT]', JSON.stringify({
       sampleSize: SAMPLE_SIZE,
       native: { ...native, averageGoals: avg(native.goals, native.matches), averageChances: avg(native.shotsOrChances, native.matches), averageSubs: avg(native.substitutions, native.matches), averageYellow: avg(native.yellowCards, native.matches), averageRed: avg(native.redCards, native.matches), injuriesPerMatch: avg(native.injuries, native.matches), tacticalChangesPerMatch: avg(native.tacticalChanges, native.matches) },
-      realTime: { ...realtime, averageGoals: avg(realtime.goals, realtime.matches), averageShots: avg(realtime.shotsOrChances, realtime.matches), averageSubs: avg(realtime.substitutions, realtime.matches), averageYellow: avg(realtime.yellowCards, realtime.matches), averageRed: avg(realtime.redCards, realtime.matches), injuriesPerMatch: avg(realtime.injuries, realtime.matches), tacticalChangesPerMatch: avg(realtime.tacticalChanges, realtime.matches), averageSnapshots: avg(realtimeSnapshots, realtime.matches), averagePassCompletion: avg(realtimePassCompletion, realtime.matches * 2), averageFinalThirdRecoveries: avg(realtimeFinalThirdRecoveries, realtime.matches), averageStamina: avg(realtimeAverageStamina, realtime.matches * 2), shotAccuracy: avg((realtimeEventTypes.goal ?? 0) + (realtimeEventTypes.save ?? 0), realtime.shotsOrChances), goalConversion: avg(realtime.goals, realtime.shotsOrChances), totalSimulationSeconds: Number(realtimeSeconds.toFixed(2)), eventTypes: realtimeEventTypes },
+      realTime: { ...realtime, averageGoals: avg(realtime.goals, realtime.matches), averageShots: avg(realtime.shotsOrChances, realtime.matches), averageSubs: avg(realtime.substitutions, realtime.matches), averageYellow: avg(realtime.yellowCards, realtime.matches), averageRed: avg(realtime.redCards, realtime.matches), injuriesPerMatch: avg(realtime.injuries, realtime.matches), tacticalChangesPerMatch: avg(realtime.tacticalChanges, realtime.matches), averageSnapshots: avg(realtimeSnapshots, realtime.matches), averagePassCompletion: avg(realtimePassCompletion, realtime.matches * 2), averageFinalThirdRecoveries: avg(realtimeFinalThirdRecoveries, realtime.matches), averageStamina: avg(realtimeAverageStamina, realtime.matches * 2), averageShotQuality: avg(realtimeShotQuality, realtime.shotsOrChances), shotAccuracy: avg((realtimeEventTypes.goal ?? 0) + (realtimeEventTypes.save ?? 0), realtime.shotsOrChances), goalConversion: avg(realtime.goals, realtime.shotsOrChances), totalSimulationSeconds: Number(realtimeSeconds.toFixed(2)), eventTypes: realtimeEventTypes },
     }, null, 2))
 
     expect(native.matches).toBe(SAMPLE_SIZE)
