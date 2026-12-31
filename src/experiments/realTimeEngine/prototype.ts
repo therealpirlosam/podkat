@@ -50,7 +50,7 @@ function toEnginePlayer(player: MatchParticipantSnapshot, index: number): Player
   // Podkat's generic squad OVR is the baseline. The career player's own
   // episode skills override the matching attributes where available.
   const baseline = clamp(Math.round(player.overall / 5), 1, 20)
-  const attributes = Object.fromEntries(ATTRIBUTE_KEYS.map(key => [key, baseline])) as PlayerAttributes
+  const attributes = Object.fromEntries(ATTRIBUTE_KEYS.map(key => [key, baseline])) as unknown as PlayerAttributes
   const skills = player.episodeSkills ?? {}
   const map: Record<string, keyof PlayerAttributes> = {
     speed: 'pace', acceleration: 'acceleration', shooting: 'longShots',
