@@ -45,7 +45,7 @@ function createWorld(career: Career) {
 }
 
 function simulateNative(session: MatchSession): MatchSession {
-  let current = { ...session, playerEpisodesResolved: 2 }
+  let current: MatchSession = { ...session, playerEpisodesResolved: 2 }
   let guard = 0
   while (current.status !== 'completed' && guard++ < 12) {
     if (current.pendingEpisode) {
