@@ -131,7 +131,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
     eventCount: engine.events.length,
     eventSummary,
     headline: report.headline,
-    homeStats: { ...report.teams.home },
-    awayStats: { ...report.teams.away },
+    homeStats: { shots: report.teams.home.shots, offsides: 0, passCompletion: report.teams.home.passCompletion, finalThirdRecoveries: report.teams.home.finalThirdRecoveries, averageStamina: report.teams.home.averageStamina },
+    awayStats: { shots: report.teams.away.shots, offsides: 0, passCompletion: report.teams.away.passCompletion, finalThirdRecoveries: report.teams.away.finalThirdRecoveries, averageStamina: report.teams.away.averageStamina },
   }
 }
