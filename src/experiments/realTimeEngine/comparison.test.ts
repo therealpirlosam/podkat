@@ -76,6 +76,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
     const opponents = world.clubs.filter(club => club.id !== playerClubId)
     const native = emptyTotals(), realtime = emptyTotals()
     let realtimeSeconds = 0, realtimeSnapshots = 0
+    const realtimeEventTypes: Record<string, number> = {}
 
     for (let i = 0; i < SAMPLE_SIZE; i++) {
       const opponent = opponents[i % opponents.length]
@@ -106,6 +107,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
       realtime.tacticalChanges += result.eventSummary.tactical_change ?? 0
       realtimeSeconds += result.durationSeconds
       realtimeSnapshots += result.snapshotCount
+      for (const [type, count] of Object.entries(result.eventSummary)) realtimeEventTypes[type] = (realtimeEventTypes[type] ?? 0) + count
     }
 
     const avg = (n: number, d: number) => Number((n / d).toFixed(2))
