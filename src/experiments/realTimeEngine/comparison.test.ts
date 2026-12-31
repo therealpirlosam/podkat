@@ -98,7 +98,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
       native.injuries += baseline.timeline.filter(e => e.type === 'injury').length
       native.tacticalChanges += baseline.timeline.filter(e => e.type === 'tactical-change').length
 
-      const result = simulateWithRealTimeEngine(session, 0.5)
+      const result = simulateWithRealTimeEngine(session, 0.25)
       addOutcome(realtime, result.homeScore, result.awayScore, session.homeIsPlayer)
       realtime.shotsOrChances += result.homeStats.shots + result.awayStats.shots
       realtime.substitutions += result.eventSummary.substitution ?? 0
@@ -118,7 +118,7 @@ describe('RealTimeEngine comparison against Podkat native match engine', () => {
     const avg = (n: number, d: number) => Number((n / d).toFixed(2))
     console.info('[ENGINE COMPARISON REPORT]', JSON.stringify({
       sampleSize: SAMPLE_SIZE,
-      tickSeconds: 0.5,
+      tickSeconds: 0.25,
       native: { ...native, averageGoals: avg(native.goals, native.matches), averageChances: avg(native.shotsOrChances, native.matches), averageSubs: avg(native.substitutions, native.matches), averageYellow: avg(native.yellowCards, native.matches), averageRed: avg(native.redCards, native.matches), injuriesPerMatch: avg(native.injuries, native.matches), tacticalChangesPerMatch: avg(native.tacticalChanges, native.matches) },
       realTime: { ...realtime, averageGoals: avg(realtime.goals, realtime.matches), averageShots: avg(realtime.shotsOrChances, realtime.matches), averageSubs: avg(realtime.substitutions, realtime.matches), averageYellow: avg(realtime.yellowCards, realtime.matches), averageRed: avg(realtime.redCards, realtime.matches), injuriesPerMatch: avg(realtime.injuries, realtime.matches), tacticalChangesPerMatch: avg(realtime.tacticalChanges, realtime.matches), averageSnapshots: avg(realtimeSnapshots, realtime.matches), averagePassCompletion: avg(realtimePassCompletion, realtime.matches * 2), averageFinalThirdRecoveries: avg(realtimeFinalThirdRecoveries, realtime.matches), averageStamina: avg(realtimeAverageStamina, realtime.matches * 2), averageShotQuality: avg(realtimeShotQuality, realtime.shotsOrChances), shotAccuracy: avg((realtimeEventTypes.goal ?? 0) + (realtimeEventTypes.save ?? 0), realtime.shotsOrChances), goalConversion: avg(realtime.goals, realtime.shotsOrChances), totalSimulationSeconds: Number(realtimeSeconds.toFixed(2)), eventTypes: realtimeEventTypes },
     }, null, 2))
