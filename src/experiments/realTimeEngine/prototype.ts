@@ -216,6 +216,9 @@ export type RealTimePrototypeResult = {
   eventSummary: Record<string, number>
   headline: string
   averageShotQuality: number
+  averageGoalkeeperReflexes: number
+  averageGoalkeeperOneOnOnes: number
+  averageGoalkeeperPositioning: number
   homeStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
   awayStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
 }
@@ -241,6 +244,10 @@ export function simulateWithRealTimeEngine(session: MatchSession, tickSeconds = 
   const averageShotQuality = shots.length
     ? shots.reduce((sum, event) => sum + (event.chanceQuality ?? 0), 0) / shots.length
     : 0
+  const goalkeepers = engine.state.players.filter(player => player.role === Position.GK)
+  const averageGoalkeeperAttribute = (key: 'reflexes' | 'oneOnOnes' | 'positioning') => goalkeepers.length
+    ? goalkeepers.reduce((sum, player) => sum + player.attributes[key], 0) / goalkeepers.length
+    : 0
   return {
     homeScore: engine.state.score.home,
     awayScore: engine.state.score.away,
@@ -250,6 +257,9 @@ export function simulateWithRealTimeEngine(session: MatchSession, tickSeconds = 
     eventSummary,
     headline: report.headline,
     averageShotQuality,
+    averageGoalkeeperReflexes: averageGoalkeeperAttribute('reflexes'),
+    averageGoalkeeperOneOnOnes: averageGoalkeeperAttribute('oneOnOnes'),
+    averageGoalkeeperPositioning: averageGoalkeeperAttribute('positioning'),
     homeStats: { shots: report.teams.home.shots, passCompletion: report.teams.home.passCompletion, finalThirdRecoveries: report.teams.home.finalThirdRecoveries, averageStamina: report.teams.home.averageStamina },
     awayStats: { shots: report.teams.away.shots, passCompletion: report.teams.away.passCompletion, finalThirdRecoveries: report.teams.away.finalThirdRecoveries, averageStamina: report.teams.away.averageStamina },
   }
