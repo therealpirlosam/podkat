@@ -6,6 +6,7 @@ import { createFootballWorld, getPlayerLeagueFixture } from '../world/rplLeague'
 import { attachCareerPlayer } from '../world/rosterEngine'
 import { createTeamSelection } from '../world/teamSelection'
 import { advanceMatchSegment, resolveMatchEpisode } from './matchEngine'
+import type { MatchEngineTuning } from './matchEngine'
 
 type BalanceReport = {
   matches: number
@@ -44,7 +45,7 @@ function createBalanceFixture(seed: number, world: ReturnType<typeof createFootb
   })
 }
 
-function simulateOne(session: MatchSession): MatchSession {
+function simulateOne(session: MatchSession, tuning?: MatchEngineTuning): MatchSession {
   let current = session
   let guard = 0
   while (current.status !== 'completed' && guard++ < 10) {
@@ -55,18 +56,26 @@ function simulateOne(session: MatchSession): MatchSession {
       })[0]
       current = resolveMatchEpisode(current, safest.id)
     } else {
-      current = advanceMatchSegment(current)
+      current = advanceMatchSegment(current, tuning)
     }
   }
   if (current.status !== 'completed') throw new Error('Match did not complete')
   return current
 }
 
-function collectReport(seedCount: number): BalanceReport {
+function balancePositionGroup(position: string): 'goalkeeper' | 'defender' | 'midfielder' | 'forward' {
+  const value = position.toLocaleLowerCase('ru-RU')
+  if (value.includes('вратар')) return 'goalkeeper'
+  if (value.includes('защитник')) return 'defender'
+  if (value.includes('полузащитник')) return 'midfielder'
+  return 'forward'
+}
+
+function collectReport(seedCount: number, tuning?: MatchEngineTuning, careerPosition = 'Центральный полузащитник'): BalanceReport {
   let world = createFootballWorld('Зенит')
   const base = {
     firstName: 'Алексей', lastName: 'Тестов', nationality: 'Россия', city: 'Санкт-Петербург',
-    position: 'Центральный полузащитник', foot: 'Правая', origin: 'Выпускник академии',
+    position: careerPosition, foot: 'Правая', origin: 'Выпускник академии',
     traits: ['Командный игрок', 'Лидер', 'Хладнокровный'] as [string, string, string],
     club: 'Зенит',
     avatar: { hair: 'Короткая', hairColor: 'Тёмный', skin: 'Средний', face: 'Обычное', facialHair: 'Без бороды', body: 'Атлетичное' },
@@ -88,8 +97,12 @@ function collectReport(seedCount: number): BalanceReport {
   const club = world.clubs.find(item => item.name === base.club)!
   const roster = world.rosters[club.id]
   const selection = createTeamSelection(roster, world.teamSelections[club.id]?.formation)
-  const replaceIndex = selection.startingXI.findIndex(id => roster.find(player => player.id === id)?.position === 'Полузащитник')
-  if (replaceIndex < 0) throw new Error('No midfielder to replace in balance lineup')
+  const targetGroup = balancePositionGroup(careerPosition)
+  const replaceIndex = selection.startingXI.findIndex(id => {
+    const player = roster.find(item => item.id === id)
+    return player ? balancePositionGroup(player.position) === targetGroup : false
+  })
+  if (replaceIndex < 0) throw new Error('No matching position to replace in balance lineup: ' + careerPosition)
   selection.startingXI[replaceIndex] = 'career-player-' + club.id
   world = { ...world, teamSelections: { ...world.teamSelections, [club.id]: selection } }
 
@@ -102,7 +115,7 @@ function collectReport(seedCount: number): BalanceReport {
   }
 
   for (let seed = 1; seed <= seedCount; seed++) {
-    const session = simulateOne(createBalanceFixture(seed, world, base))
+    const session = simulateOne(createBalanceFixture(seed, world, base), tuning)
     report.matches++
     if (session.homeScore > session.awayScore) {
       if (session.homeIsPlayer) report.homeWins++; else report.awayWins++
@@ -166,6 +179,66 @@ describe('match balance simulation', () => {
     expect(report.totalGoals).toBeGreaterThan(0)
     expect(report.totalPlayerEpisodes).toBeLessThanOrEqual(2000)
   })
+
+  it('compares conservative, moderate and higher-scoring native match tuning across 1000 matches each', () => {
+    const scenarios = [
+      { name: 'baseline', tuning: { chanceMultiplier: 1, goalMultiplier: 1 } },
+      { name: 'conservative', tuning: { chanceMultiplier: 1.05, goalMultiplier: 1.15 } },
+      { name: 'moderate', tuning: { chanceMultiplier: 1.1, goalMultiplier: 1.25 } },
+      { name: 'higher-scoring', tuning: { chanceMultiplier: 1.15, goalMultiplier: 1.35 } },
+    ] as const
+
+    const results = scenarios.map(scenario => {
+      const report = collectReport(1000, scenario.tuning)
+      const average = (value: number) => Number((value / report.matches).toFixed(3))
+      return {
+        name: scenario.name,
+        tuning: scenario.tuning,
+        averageGoals: average(report.totalGoals),
+        averageChances: average(report.totalChances),
+        averageYellowCards: average(report.totalYellowCards),
+        injuryMatchRate: Number((report.matchesWithInjury / report.matches * 100).toFixed(1)),
+        results: {
+          wins: report.homeWins,
+          draws: report.draws,
+          losses: report.awayWins,
+        },
+        mostCommonScorelines: Object.entries(report.scorelines).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      }
+    })
+
+    console.info('[MATCH CALIBRATION REPORT]', JSON.stringify(results, null, 2))
+    expect(results).toHaveLength(4)
+    expect(results[1].averageGoals).toBeGreaterThan(results[0].averageGoals)
+    expect(results[2].averageGoals).toBeGreaterThan(results[1].averageGoals)
+    expect(results[3].averageGoals).toBeGreaterThan(results[2].averageGoals)
+  }, 60_000)
+
+  it('keeps player goal attribution sensible across goalkeeper, defender, midfielder and forward careers', () => {
+    const tuning = { chanceMultiplier: 1.15, goalMultiplier: 1.35 }
+    const positions = [
+      { name: 'goalkeeper', position: 'Вратарь' },
+      { name: 'defender', position: 'Центральный защитник' },
+      { name: 'midfielder', position: 'Центральный полузащитник' },
+      { name: 'forward', position: 'Нападающий' },
+    ]
+    const results = positions.map(item => {
+      const report = collectReport(500, tuning, item.position)
+      return {
+        position: item.name,
+        averagePlayerGoals: Number((report.totalPlayerGoals / report.matches).toFixed(3)),
+        averagePlayerMinutes: Number((report.totalPlayerMinutes / report.matches).toFixed(1)),
+        averagePlayerRating: Number((report.totalPlayerRatings / Math.max(1, report.ratedAppearances)).toFixed(2)),
+        averageTeamGoals: Number((report.totalGoals / report.matches).toFixed(3)),
+      }
+    })
+
+    console.info('[POSITION GOAL ATTRIBUTION REPORT]', JSON.stringify(results, null, 2))
+    expect(results[0].averagePlayerGoals).toBeLessThan(results[1].averagePlayerGoals)
+    expect(results[1].averagePlayerGoals).toBeLessThan(results[2].averagePlayerGoals)
+    expect(results[2].averagePlayerGoals).toBeLessThan(results[3].averagePlayerGoals)
+    expect(results.every(result => result.averagePlayerMinutes > 70)).toBe(true)
+  }, 60_000)
 
   it('produces the same aggregate report for the same deterministic seed range', () => {
     expect(collectReport(30)).toEqual(collectReport(30))

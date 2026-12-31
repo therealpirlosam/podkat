@@ -3,6 +3,16 @@ import type { MatchTimelineEvent } from '../../domain/match/model'
 
 type RandomResult = { value: number; state: number }
 
+export type MatchEngineTuning = {
+  chanceMultiplier: number
+  goalMultiplier: number
+}
+
+const DEFAULT_MATCH_ENGINE_TUNING: MatchEngineTuning = {
+  chanceMultiplier: 1.15,
+  goalMultiplier: 1.35,
+}
+
 function nextRandom(state: number): RandomResult {
   let next = state >>> 0
   if (next === 0) next = 0x6d2b79f5
@@ -443,13 +453,14 @@ function createTeamEvents(
   minuteEnd: number,
   random: { state: number },
   scores: { home: number; away: number },
+  tuning: MatchEngineTuning,
 ): MatchTimelineEvent[] {
   const events: MatchTimelineEvent[] = []
   const strengthDifference = teamStrength(team) - teamStrength(opponent)
   const chanceProbability = clamp(
-    0.39 + strengthDifference * 0.004 + attackBonus(team.approach) - defenceBonus(opponent.approach),
+    (0.39 + strengthDifference * 0.004 + attackBonus(team.approach) - defenceBonus(opponent.approach)) * tuning.chanceMultiplier,
     0.2,
-    0.62,
+    0.72,
   )
   const chanceRoll = nextRandom(random.state)
   random.state = chanceRoll.state
@@ -474,7 +485,7 @@ function createTeamEvents(
 
   const goalRoll = nextRandom(random.state)
   random.state = goalRoll.state
-  const goalProbability = clamp(0.235 + strengthDifference * 0.002 + attackBonus(team.approach) * 0.18, 0.13, 0.34)
+  const goalProbability = clamp((0.235 + strengthDifference * 0.002 + attackBonus(team.approach) * 0.18) * tuning.goalMultiplier, 0.13, 0.45)
   if (goalRoll.value >= goalProbability) return events
 
   const scorerRoll = nextRandom(random.state)
@@ -514,7 +525,7 @@ function createTeamEvents(
  * Resolves one deterministic 15-minute match segment.
  * It never mutates the input session and is safe to repeat after a reload.
  */
-export function advanceMatchSegment(session: MatchSession): MatchSession {
+export function advanceMatchSegment(session: MatchSession, tuning: MatchEngineTuning = DEFAULT_MATCH_ENGINE_TUNING): MatchSession {
   if (session.status === 'completed' || session.currentMinute >= 90 || session.pendingEpisode) return session
 
   const minuteStart = session.currentMinute
@@ -525,8 +536,8 @@ export function advanceMatchSegment(session: MatchSession): MatchSession {
   const away = { ...session.away, onPitch: session.away.onPitch.map(player => ({ ...player })) }
 
   const events = [
-    ...createTeamEvents(session, home, away, 'home', minuteStart, minuteEnd, random, scores),
-    ...createTeamEvents(session, away, home, 'away', minuteStart, minuteEnd, random, scores),
+    ...createTeamEvents(session, home, away, 'home', minuteStart, minuteEnd, random, scores, tuning),
+    ...createTeamEvents(session, away, home, 'away', minuteStart, minuteEnd, random, scores, tuning),
   ]
 
   if (minuteEnd === 45) {
