@@ -39,11 +39,38 @@ function seededRandom(seed: number): () => number {
   }
 }
 
-function enginePosition(position: string, index: number): Position {
-  if (position.includes('Вратарь')) return Position.GK
-  if (position.includes('Защитник')) return [Position.LB, Position.LCB, Position.RCB, Position.RB][index % 4]
-  if (position.includes('Полузащитник')) return [Position.LDM, Position.LCM, Position.CM, Position.RCM, Position.RM][index % 5]
-  return [Position.LW, Position.CF, Position.ST, Position.RW][index % 4]
+type PositionGroup = 'goalkeeper' | 'defender' | 'midfielder' | 'forward'
+
+function positionGroup(position: string): PositionGroup {
+  if (position.includes('Вратарь')) return 'goalkeeper'
+  if (position.includes('Защитник')) return 'defender'
+  if (position.includes('Полузащитник')) return 'midfielder'
+  return 'forward'
+}
+
+function enginePosition(position: string, index: number, groupSize: number): Position {
+  const group = positionGroup(position)
+  if (group === 'goalkeeper') return Position.GK
+  if (group === 'defender') {
+    const roles = groupSize === 3 ? [Position.LCB, Position.CB, Position.RCB]
+      : groupSize === 4 ? [Position.LB, Position.LCB, Position.RCB, Position.RB]
+      : groupSize >= 5 ? [Position.LWB, Position.LCB, Position.CB, Position.RCB, Position.RWB]
+      : [Position.CB]
+    return roles[index % roles.length]
+  }
+  if (group === 'midfielder') {
+    const roles = groupSize === 2 ? [Position.LCM, Position.RCM]
+      : groupSize === 3 ? [Position.LCM, Position.CM, Position.RCM]
+      : groupSize === 4 ? [Position.LM, Position.LCM, Position.RCM, Position.RM]
+      : groupSize >= 5 ? [Position.LM, Position.LCM, Position.CM, Position.RCM, Position.RM]
+      : [Position.CM]
+    return roles[index % roles.length]
+  }
+  const roles = groupSize === 2 ? [Position.LF, Position.RF]
+    : groupSize === 3 ? [Position.LW, Position.ST, Position.RW]
+    : groupSize >= 4 ? [Position.LW, Position.LF, Position.RF, Position.RW]
+    : [Position.ST]
+  return roles[index % roles.length]
 }
 
 function applyPositionProfile(attributes: PlayerAttributes, position: string): void {
@@ -58,7 +85,7 @@ function applyPositionProfile(attributes: PlayerAttributes, position: string): v
   for (const key of profile) attributes[key] = clamp(attributes[key] + 2, 1, 20)
 }
 
-function toEnginePlayer(player: MatchParticipantSnapshot, index: number): Player {
+function toEnginePlayer(player: MatchParticipantSnapshot, index: number, groupIndex: number, groupSize: number): Player {
   // Podkat's generic squad OVR is the baseline. The career player's own
   // episode skills override the matching attributes where available.
   const baseline = clamp(Math.round(player.overall / 5), 1, 20)
@@ -83,12 +110,25 @@ function toEnginePlayer(player: MatchParticipantSnapshot, index: number): Player
     { name: player.name, number: index + 1 },
     { height: 180, weight: 75 },
     attributes,
-    enginePosition(player.position, index),
+    enginePosition(player.position, groupIndex, groupSize),
   )
 }
 
+function mapSquad(players: MatchParticipantSnapshot[], numberOffset: number): Player[] {
+  const counts: Record<PositionGroup, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 }
+  for (const player of players) counts[positionGroup(player.position)]++
+  const indexes: Record<PositionGroup, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 }
+  return players.map((player, index) => {
+    const group = positionGroup(player.position)
+    const groupIndex = indexes[group]++
+    return toEnginePlayer(player, numberOffset + index, groupIndex, counts[group])
+  })
+}
+
 function toEngineTeam(team: MatchTeamSnapshot, home: boolean): Team {
-  const players = [...team.onPitch, ...team.bench].map(toEnginePlayer)
+  const starters = mapSquad(team.onPitch, 0)
+  const substitutes = mapSquad(team.bench, team.onPitch.length)
+  const players = [...starters, ...substitutes]
   if (players.length < 11) throw new Error('Для тестовой симуляции нужно минимум 11 игроков в команде.')
   return new Team(home, team.clubName, players)
 }
@@ -181,11 +221,11 @@ export type RealTimePrototypeResult = {
 }
 
 /** Runs a deterministic, isolated full-match simulation for a saved Podkat session. */
-export function simulateWithRealTimeEngine(session: MatchSession): RealTimePrototypeResult {
+export function simulateWithRealTimeEngine(session: MatchSession, tickSeconds = 0.25): RealTimePrototypeResult {
   const home = toEngineTeam(session.home, true)
   const away = toEngineTeam(session.away, false)
   const engine = new RealTimeEngine(home, away, {
-    tickSeconds: 0.25,
+    tickSeconds,
     random: seededRandom(session.randomSeed),
     homeTactics: toTactics(session.home),
     awayTactics: toTactics(session.away),
