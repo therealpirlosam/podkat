@@ -9,8 +9,8 @@ export type MatchEngineTuning = {
 }
 
 const DEFAULT_MATCH_ENGINE_TUNING: MatchEngineTuning = {
-  chanceMultiplier: 1,
-  goalMultiplier: 1,
+  chanceMultiplier: 1.15,
+  goalMultiplier: 1.35,
 }
 
 function nextRandom(state: number): RandomResult {
