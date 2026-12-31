@@ -19,6 +19,7 @@ type BalanceReport = {
   matchesWithInjury: number
   totalSubstitutions: number
   matchesWithTenOrMoreSubs: number
+  matchesWithOneOrLessGoals: number
   totalTacticalChanges: number
   totalPlayerEpisodes: number
   totalPlayerGoals: number
@@ -96,7 +97,7 @@ function collectReport(seedCount: number): BalanceReport {
   const report: BalanceReport = {
     matches: 0, homeWins: 0, draws: 0, awayWins: 0, totalGoals: 0,
     totalChances: 0, totalYellowCards: 0, totalRedCards: 0, matchesWithInjury: 0,
-    totalSubstitutions: 0, matchesWithTenOrMoreSubs: 0, totalTacticalChanges: 0,
+    totalSubstitutions: 0, matchesWithTenOrMoreSubs: 0, matchesWithOneOrLessGoals: 0, totalTacticalChanges: 0,
     totalPlayerEpisodes: 0, totalPlayerGoals: 0, totalPlayerMinutes: 0,
     totalPlayerRatings: 0, ratedAppearances: 0, scorelines: {},
   }
@@ -110,6 +111,7 @@ function collectReport(seedCount: number): BalanceReport {
       if (session.homeIsPlayer) report.awayWins++; else report.homeWins++
     } else report.draws++
     report.totalGoals += session.homeScore + session.awayScore
+    if (session.homeScore + session.awayScore <= 1) report.matchesWithOneOrLessGoals++
     report.totalChances += session.timeline.filter(event => event.type === 'chance').length
     report.totalYellowCards += session.timeline.filter(event => event.type === 'yellow-card').length
     report.totalRedCards += session.timeline.filter(event => event.type === 'red-card').length
@@ -147,6 +149,8 @@ describe('match balance simulation', () => {
         playerLossRate: average(report.awayWins) * 100,
       },
       averageGoals: average(report.totalGoals),
+      goalsPerChance: Number((report.totalGoals / Math.max(1, report.totalChances)).toFixed(3)),
+      matchesWithOneOrLessGoalsRate: Number((report.matchesWithOneOrLessGoals / report.matches * 100).toFixed(1)),
       averageChances: average(report.totalChances),
       averageYellowCards: average(report.totalYellowCards),
       averageRedCards: average(report.totalRedCards),
@@ -163,7 +167,9 @@ describe('match balance simulation', () => {
 
     expect(report.matches).toBe(1000)
     expect(report.homeWins + report.draws + report.awayWins).toBe(1000)
-    expect(report.totalGoals).toBeGreaterThan(0)
+    expect(report.totalGoals / report.matches).toBeGreaterThan(1.45)
+    expect(report.totalGoals / report.matches).toBeLessThan(1.9)
+    expect(report.matchesWithOneOrLessGoals / report.matches).toBeLessThan(0.6)
     expect(report.totalPlayerEpisodes).toBeLessThanOrEqual(2000)
   })
 
