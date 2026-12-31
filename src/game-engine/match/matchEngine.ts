@@ -474,7 +474,7 @@ function createTeamEvents(
 
   const goalRoll = nextRandom(random.state)
   random.state = goalRoll.state
-  const goalProbability = clamp(0.235 + strengthDifference * 0.002 + attackBonus(team.approach) * 0.18, 0.13, 0.34)
+  const goalProbability = clamp(0.29 + strengthDifference * 0.002 + attackBonus(team.approach) * 0.18, 0.13, 0.38)
   if (goalRoll.value >= goalProbability) return events
 
   const scorerRoll = nextRandom(random.state)
