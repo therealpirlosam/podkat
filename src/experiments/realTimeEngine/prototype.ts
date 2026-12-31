@@ -104,7 +104,7 @@ export type RealTimePrototypeResult = {
   eventSummary: Record<string, number>
   headline: string
   homeStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
-  awayStats: { shots: number; offsides: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
+  awayStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
 }
 
 /** Runs a deterministic, isolated full-match simulation for a saved Podkat session. */
