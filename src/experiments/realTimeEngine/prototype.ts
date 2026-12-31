@@ -103,6 +103,8 @@ export type RealTimePrototypeResult = {
   eventCount: number
   eventSummary: Record<string, number>
   headline: string
+  homeStats: { shots: number; offsides: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
+  awayStats: { shots: number; offsides: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
 }
 
 /** Runs a deterministic, isolated full-match simulation for a saved Podkat session. */
@@ -129,5 +131,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
     eventCount: engine.events.length,
     eventSummary,
     headline: report.headline,
+    homeStats: { ...report.teams.home },
+    awayStats: { ...report.teams.away },
   }
 }
