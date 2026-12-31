@@ -46,11 +46,24 @@ function enginePosition(position: string, index: number): Position {
   return [Position.LW, Position.CF, Position.ST, Position.RW][index % 4]
 }
 
+function applyPositionProfile(attributes: PlayerAttributes, position: string): void {
+  const profile: (keyof PlayerAttributes)[] = position.includes('Вратарь')
+    ? ['anticipation','bravery','concentration','positioning','communication','aerialReach','commandOfArea','handling','oneOnOnes','reflexes','rushingOut','jumpingReach','throwing']
+    : position.includes('Защитник')
+      ? ['anticipation','bravery','concentration','positioning','marking','tackling','heading','jumpingReach','strength','naturalFitness','stamina']
+      : position.includes('Полузащитник')
+        ? ['anticipation','decisions','teamwork','vision','workRate','passing','firstTouch','technique','stamina','agility']
+        : ['acceleration','pace','agility','offTheBall','composure','flair','dribbling','finishing','technique','heading','balance']
+
+  for (const key of profile) attributes[key] = clamp(attributes[key] + 2, 1, 20)
+}
+
 function toEnginePlayer(player: MatchParticipantSnapshot, index: number): Player {
   // Podkat's generic squad OVR is the baseline. The career player's own
   // episode skills override the matching attributes where available.
   const baseline = clamp(Math.round(player.overall / 5), 1, 20)
   const attributes = Object.fromEntries(ATTRIBUTE_KEYS.map(key => [key, baseline])) as unknown as PlayerAttributes
+  applyPositionProfile(attributes, player.position)
   const skills = player.episodeSkills ?? {}
   const map: Record<string, keyof PlayerAttributes> = {
     speed: 'pace', acceleration: 'acceleration', shooting: 'longShots',
@@ -66,7 +79,6 @@ function toEnginePlayer(player: MatchParticipantSnapshot, index: number): Player
     const value = skills[source]
     if (typeof value === 'number') attributes[target] = clamp(Math.round(value / 5), 1, 20)
   }
-  attributes.stamina = clamp(Math.round(attributes.stamina * player.fitness / 100), 1, 20)
   return new Player(
     { name: player.name, number: index + 1 },
     { height: 180, weight: 75 },
@@ -95,6 +107,21 @@ function toTactics(team: MatchTeamSnapshot): Partial<Tactics> {
   }
 }
 
+function applyStartingFitness(engine: RealTimeEngine, session: MatchSession): void {
+  const simulatedPlayers = [
+    ...engine.state.players,
+    ...engine.state.bench.home,
+    ...engine.state.bench.away,
+  ]
+
+  for (const simulated of simulatedPlayers) {
+    const sourceTeam = simulated.side === 'home' ? session.home : session.away
+    const sourcePlayers = [...sourceTeam.onPitch, ...sourceTeam.bench]
+    const source = sourcePlayers[simulated.player.info.number - 1]
+    if (source) simulated.stamina = clamp(source.fitness, 1, 100)
+  }
+}
+
 export type RealTimePrototypeResult = {
   homeScore: number
   awayScore: number
@@ -117,6 +144,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
     homeTactics: toTactics(session.home),
     awayTactics: toTactics(session.away),
   })
+  applyStartingFitness(engine, session)
   const startedAt = Date.now()
   engine.simulate()
   const durationSeconds = (Date.now() - startedAt) / 1000
