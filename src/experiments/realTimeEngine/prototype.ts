@@ -93,18 +93,63 @@ function toEngineTeam(team: MatchTeamSnapshot, home: boolean): Team {
   return new Team(home, team.clubName, players)
 }
 
-function toTactics(team: MatchTeamSnapshot): Partial<Tactics> {
+function tacticsForApproach(approach: MatchTeamSnapshot['approach']): Partial<Tactics> {
   const style: Tactics['style'] =
-    team.approach === 'attacking' ? 'direct' :
-    team.approach === 'defensive' ? 'low_block' :
-    team.approach === 'high-press' ? 'high_press' :
-    team.approach === 'counter-attack' ? 'counter' : 'balanced'
+    approach === 'attacking' ? 'direct' :
+    approach === 'defensive' ? 'low_block' :
+    approach === 'high-press' ? 'high_press' :
+    approach === 'counter-attack' ? 'counter' : 'balanced'
   return {
-    formation: team.formation,
     style,
-    mentality: team.approach === 'attacking' || team.approach === 'high-press' ? 'attacking' :
-      team.approach === 'defensive' || team.approach === 'counter-attack' ? 'defensive' : 'balanced',
+    mentality: approach === 'attacking' || approach === 'high-press' ? 'attacking' :
+      approach === 'defensive' || approach === 'counter-attack' ? 'defensive' : 'balanced',
   }
+}
+
+function toTactics(team: MatchTeamSnapshot): Partial<Tactics> {
+  return { formation: team.formation, ...tacticsForApproach(team.approach) }
+}
+
+function nextCoachApproach(
+  current: MatchTeamSnapshot['approach'],
+  scoreDifference: number,
+  minute: number,
+): MatchTeamSnapshot['approach'] {
+  if (scoreDifference <= -1) return minute >= 60 ? 'attacking' : 'high-press'
+  if (scoreDifference >= 2) return 'defensive'
+  if (scoreDifference === 1) return minute >= 75 ? 'defensive' : 'counter-attack'
+  if (minute >= 75) return 'attacking'
+  return current === 'high-press' ? 'balanced' : current
+}
+
+function simulateWithCoachDecisions(engine: RealTimeEngine, session: MatchSession): void {
+  const approaches: { home: MatchTeamSnapshot['approach']; away: MatchTeamSnapshot['approach'] } = {
+    home: session.home.approach,
+    away: session.away.approach,
+  }
+  const checkpoints = [
+    { minute: 45, targetSeconds: 46 * 60 },
+    { minute: 60, targetSeconds: 60 * 60 },
+    { minute: 75, targetSeconds: 75 * 60 },
+  ]
+
+  for (const checkpoint of checkpoints) {
+    engine.simulate(checkpoint.targetSeconds)
+    if (checkpoint.minute === 45 && engine.state.period === 1) engine.simulate(50 * 60)
+
+    for (const side of ['home', 'away'] as const) {
+      const scoreDifference = side === 'home'
+        ? engine.state.score.home - engine.state.score.away
+        : engine.state.score.away - engine.state.score.home
+      const next = nextCoachApproach(approaches[side], scoreDifference, checkpoint.minute)
+      if (next !== approaches[side]) {
+        engine.applyTacticalChange(side, tacticsForApproach(next), 'podkat_auto_coach_' + checkpoint.minute)
+        approaches[side] = next
+      }
+    }
+  }
+
+  engine.simulate()
 }
 
 function applyStartingFitness(engine: RealTimeEngine, session: MatchSession): void {
@@ -146,7 +191,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
   })
   applyStartingFitness(engine, session)
   const startedAt = Date.now()
-  engine.simulate()
+  simulateWithCoachDecisions(engine, session)
   const durationSeconds = (Date.now() - startedAt) / 1000
   const eventSummary: Record<string, number> = {}
   for (const event of engine.events) eventSummary[event.type] = (eventSummary[event.type] ?? 0) + 1
