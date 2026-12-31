@@ -175,6 +175,7 @@ export type RealTimePrototypeResult = {
   eventCount: number
   eventSummary: Record<string, number>
   headline: string
+  averageShotQuality: number
   homeStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
   awayStats: { shots: number; passCompletion: number; finalThirdRecoveries: number; averageStamina: number }
 }
@@ -196,6 +197,10 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
   const eventSummary: Record<string, number> = {}
   for (const event of engine.events) eventSummary[event.type] = (eventSummary[event.type] ?? 0) + 1
   const report = new RealTimeReporter(engine).getReport()
+  const shots = engine.events.filter(event => event.type === 'shot')
+  const averageShotQuality = shots.length
+    ? shots.reduce((sum, event) => sum + (event.chanceQuality ?? 0), 0) / shots.length
+    : 0
   return {
     homeScore: engine.state.score.home,
     awayScore: engine.state.score.away,
@@ -204,6 +209,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
     eventCount: engine.events.length,
     eventSummary,
     headline: report.headline,
+    averageShotQuality,
     homeStats: { shots: report.teams.home.shots, passCompletion: report.teams.home.passCompletion, finalThirdRecoveries: report.teams.home.finalThirdRecoveries, averageStamina: report.teams.home.averageStamina },
     awayStats: { shots: report.teams.away.shots, passCompletion: report.teams.away.passCompletion, finalThirdRecoveries: report.teams.away.finalThirdRecoveries, averageStamina: report.teams.away.averageStamina },
   }
