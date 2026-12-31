@@ -112,7 +112,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
   const home = toEngineTeam(session.home, true)
   const away = toEngineTeam(session.away, false)
   const engine = new RealTimeEngine(home, away, {
-    tickSeconds: 1,
+    tickSeconds: 0.25,
     random: seededRandom(session.randomSeed),
     homeTactics: toTactics(session.home),
     awayTactics: toTactics(session.away),
