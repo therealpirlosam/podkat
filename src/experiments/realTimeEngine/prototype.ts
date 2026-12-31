@@ -7,6 +7,7 @@ import {
   Player,
   Position,
   RealTimeEngine,
+  RealTimeReporter,
   Team,
   type PlayerAttributes,
   type Tactics,
@@ -119,7 +120,7 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
   const durationSeconds = (Date.now() - startedAt) / 1000
   const eventSummary: Record<string, number> = {}
   for (const event of engine.events) eventSummary[event.type] = (eventSummary[event.type] ?? 0) + 1
-  const report = new (awaitReporter())(engine).getReport()
+  const report = new RealTimeReporter(engine).getReport()
   return {
     homeScore: engine.state.score.home,
     awayScore: engine.state.score.away,
@@ -130,11 +131,3 @@ export function simulateWithRealTimeEngine(session: MatchSession): RealTimeProto
     headline: report.headline,
   }
 }
-
-function awaitReporter() {
-  // Kept as a local indirection to make the reporter part of the same
-  // explicitly experimental integration boundary.
-  return requireReporter
-}
-
-import { RealTimeReporter as requireReporter } from '@bleckert/football-simulator'
